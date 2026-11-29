@@ -30,10 +30,46 @@ function Scenery(){const id='sc'+React.useId().replace(/[^a-zA-Z0-9]/g,'');retur
       <path fill="#6F8D5E" d="M0 118C70 104 140 100 210 104C280 108 350 96 420 100V124H0Z"/>
     </g></g>
   </svg>);}
-function Seats({onb,cap}){const info=publicOccupancyInfo(onb,cap);
-  return(<div className="seats"><span className="lights" aria-hidden="true"><i className={'g'+(info.lvl===0?' on':'')}/><i className={'y'+(info.lvl===1?' on':'')}/><i className={'r'+(info.lvl===2?' on':'')}/></span>
-    <div className="grow"><b className="small">Aforo en vivo (QR/NFC)</b><div className="xs muted">{info.label} · {info.onb}/{info.cap} puestos ocupados — {info.free} disponibles</div></div>
-    <b className="mono">{info.free}/{info.cap}</b></div>);}
+function SeatSimulation({onb,cap}){
+  const info=publicOccupancyInfo(onb,cap);
+  const total=Math.min(48,Math.max(0,info.cap));
+  const cells=useMemo(()=>Array.from({length:total},(_,i)=>i<info.asientosOcupados),[total,info.asientosOcupados]);
+  return(
+    <div className="seat-sim" aria-label="Simulación gráfica de asientos">
+      <div className="seat-sim-head">
+        <span>Asientos ocupados: <b>{info.asientosOcupados}/{info.cap}</b></span>
+        <span>Disponibles: <b>{info.puestosDisponibles}</b></span>
+      </div>
+      {total>0&&(
+        <div className="seat-grid" role="img" aria-label={info.asientosOcupados+' asientos ocupados y '+info.puestosDisponibles+' disponibles'}>
+          {cells.map((occ,idx)=><span key={idx} className={'seat-cell'+(occ?' occ':' free')} title={'Asiento '+(idx+1)+': '+(occ?'Ocupado':'Disponible')}/>)}
+        </div>
+      )}
+      {info.usuariosParados>0&&(
+        <div className="standing-alert" role="status">
+          <Ic n="Users" s={15}/> <strong>Unidad llena · {info.usuariosParados} usuario{info.usuariosParados===1?'':'s'} parado{info.usuariosParados===1?'':'s'}</strong>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Seats({onb,cap,showGrid=true}){
+  const info=publicOccupancyInfo(onb,cap);
+  return(
+    <div className="col" style={{gap:'8px'}}>
+      <div className="seats">
+        <span className="lights" aria-hidden="true"><i className={'g'+(info.lvl===0?' on':'')}/><i className={'y'+(info.lvl===1?' on':'')}/><i className={'r'+(info.lvl===2?' on':'')}/></span>
+        <div className="grow">
+          <b className="small">Aforo en vivo (QR/NFC)</b>
+          <div className="xs muted">{info.label} · {info.asientosOcupados}/{info.cap} asientos · {info.puestosDisponibles} disponibles</div>
+        </div>
+        <b className="mono">{info.puestosDisponibles}/{info.cap}</b>
+      </div>
+      {showGrid&&<SeatSimulation onb={onb} cap={cap}/>}
+    </div>
+  );
+}
 function Avatar({u,foto,size}){const cls=u&&u.rol?ROLES[u.rol]&&ROLES[u.rol].cls:'x';return <div className={'avatar '+(cls||'')} style={size?{width:size,height:size}:null}>{foto?<img src={foto} alt=""/>:initials(u&&(u.nombre||fullName(u)))}</div>;}
 function RoleChip({rol}){const r=ROLES[rol];if(!r)return <span className="chip mute">Sin rol</span>;return <span className={'chip '+(rol==='estudiante'?'brand':rol==='administrativo'?'info':'warn')}>{r.label}</span>;}
 function ResultChip({r}){const i=RESULT_INFO[r]||{k:'mute',t:r};return <span className={'chip '+i.k}>{i.t}</span>;}
@@ -65,6 +101,7 @@ const KEY_LABELS=['Administración','Biblioteca "Marcel Roche"','Comedor IVIC','
 function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followInit=false,compact,route=null,fleet=null,onPickUnit}){
   const el=useRef(null),mapRef=useRef(null),busRef=useRef(null),trailRef=useRef(null),ccsRef=useRef(null),styled=useRef([]),routeLayer=useRef(null),routeFit=useRef(null);
   const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null);
+  const userLocRef=useRef(null),[userPos,setUserPos]=useState(null),[geoErr,setGeoErr]=useState('');
   const [mode,setMode]=useState(initialMode);const modeRef=useRef(initialMode);modeRef.current=mode;const syncRef=useRef(null);const [follow,setFollow]=useState(followInit);
   useEffect(()=>{
     const map=L.map(el.current,{zoomControl:false,zoomAnimation:false,minZoom:11,maxZoom:19,attributionControl:true,preferCanvas:false,zoomSnap:.25});
@@ -120,6 +157,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       routeLayer.current=null;
       routeFit.current=null;
       voiceLayerRef.current=null;
+      userLocRef.current=null;
       map.stop();
       map.remove();
       styled.current=[];
@@ -132,7 +170,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
   },[mode]);
   useEffect(()=>{const map=mapRef.current;if(!map)return;
     if(trailRef.current)trailRef.current.setLatLngs((trail||[]).map(t=>[t[0],t[1]]));
-    if(live){const stale=Date.now()-live.ts>30000;const cls='busm'+(live.src==='sim'?' sim':'')+(stale?' stale':'');
+    if(live&&live.src==='gps'&&(Date.now()-live.ts<30000)){const stale=false;const cls='busm';
       const html=`<div style="position:relative;transform:translate(-50%,-50%)">${stale?'':'<div class="pulse"></div>'}<div class="${cls}" title="${unitId||''}">${BUS_SVG}</div></div>`;
       if(!busRef.current){busRef.current=L.marker([live.lat,live.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html})}).addTo(map);busRef.current.bindTooltip(unitId||'Unidad',{direction:'top',offset:[0,-18],className:'tt'});}
       else{busRef.current.setTooltipContent(unitId||'Unidad');busRef.current.setLatLng([live.lat,live.lon]);busRef.current.setIcon(L.divIcon({className:'',iconSize:[0,0],html}));}
@@ -200,6 +238,56 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
     }
     return ()=>layer.remove();
   },[voiceNav?.ts]);
+
+  useEffect(()=>{
+    if(typeof navigator==='undefined'||!navigator.geolocation)return;
+    const wid=navigator.geolocation.watchPosition(
+      pos=>{
+        const c=pos.coords;
+        setGeoErr('');
+        setUserPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,ts:Date.now()});
+      },
+      err=>{
+        if(err?.code===1)setGeoErr('Permiso de ubicación denegado.');
+        else if(err?.code===2)setGeoErr('Ubicación no disponible en este dispositivo.');
+        else if(err?.code===3)setGeoErr('Tiempo de espera agotado al obtener tu ubicación.');
+      },
+      {enableHighAccuracy:true,maximumAge:5000,timeout:12000}
+    );
+    return ()=>{try{navigator.geolocation.clearWatch(wid);}catch{}};
+  },[]);
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;
+    if(!userPos){if(userLocRef.current){userLocRef.current.remove();userLocRef.current=null;}return;}
+    const html='<div class="user-loc-pin" title="Tu ubicación"><span class="user-loc-dot"></span></div>';
+    if(!userLocRef.current){
+      userLocRef.current=L.marker([userPos.lat,userPos.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html})}).addTo(map);
+      userLocRef.current.bindTooltip('Tu ubicación',{direction:'top',offset:[0,-10],className:'tt'});
+    }else{
+      userLocRef.current.setLatLng([userPos.lat,userPos.lon]);
+    }
+  },[userPos?.lat,userPos?.lon]);
+  const centerOnUser=()=>{
+    if(userPos&&mapRef.current){
+      setFollow(false);
+      mapRef.current.setView([userPos.lat,userPos.lon],Math.max(mapRef.current.getZoom(),16),{animate:true});
+      return;
+    }
+    if(typeof navigator==='undefined'||!navigator.geolocation){toast('Este navegador no soporta geolocalización.','warn');return;}
+    navigator.geolocation.getCurrentPosition(
+      pos=>{
+        const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};
+        setGeoErr('');setUserPos(p);setFollow(false);
+        mapRef.current?.setView([p.lat,p.lon],16,{animate:true});
+      },
+      err=>{
+        const m=err?.code===1?'Activa el permiso de ubicación para centrar el mapa.':err?.code===2?'Señal GPS no disponible.':'No se pudo obtener tu ubicación.';
+        setGeoErr(m);toast(m,'warn');
+      },
+      {enableHighAccuracy:true,timeout:10000}
+    );
+  };
+
   return(<div className="map" style={{height}}>
     <div ref={el} style={{position:'absolute',inset:0}}/>
     <div className="map-tools">
@@ -209,7 +297,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
         map.setMinZoom(10.5);
         map.fitBounds(fleet.map(unit => [unit.live.lat, unit.live.lon]), {padding:[40,40],maxZoom:16});
       }}>Ver flota</button>}
-      <button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
+      <button type="button" onClick={centerOnUser} title={geoErr||'Centrar en mi ubicación'}>Centrar en mi ubicación</button><button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
       {CCS&&<button type="button" aria-pressed={mode==='ccs'} onClick={()=>setMode('ccs')}>Gran Caracas</button>}
       {routeStops(route).some(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng))&&<button type="button" onClick={()=>{setFollow(false);mapRef.current?.fitBounds(routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]),{padding:[36,42]});}}>Ver ruta</button>}{!compact&&<button type="button" aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>Seguir unidad</button>}
     </div>

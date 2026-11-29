@@ -1092,6 +1092,20 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 @keyframes voicePulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 10px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
 @keyframes voiceWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.25)}}
 @media(max-width:1020px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}
+
+/* Simulación gráfica de asientos, parados, teclado 1-9 y ubicación de usuario */
+.seat-sim{background:var(--sunk,#FBF6F0);border:1px solid var(--line,#ECE1D7);border-radius:14px;padding:10px 12px}
+.seat-sim-head{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:8px;color:var(--ink,#2A1E1E)}
+.seat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16px,1fr));gap:5px}
+.seat-cell{height:16px;border-radius:4px;border:1px solid var(--line,#D8C9BC);transition:background .15s}
+.seat-cell.occ{background:var(--brand,#8E1F33);border-color:var(--brand,#8E1F33)}
+.seat-cell.free{background:#FFFDFA}
+.standing-alert{margin-top:8px;padding:8px 10px;border-radius:10px;background:#FEF2F2;border:1px solid #DC2626;color:#991B1B;font-size:13px;display:flex;align-items:center;gap:6px}
+.keypad-1-9{display:grid;grid-template-columns:repeat(3,minmax(52px,1fr));gap:8px}
+.exit-btn-lg{min-width:52px;min-height:52px;font-size:16px;font-weight:800;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.gps-toggle-btn{min-height:48px;font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.user-loc-pin{width:18px;height:18px;border-radius:999px;background:rgba(30,64,175,.22);display:grid;place-items:center}
+.user-loc-dot{width:10px;height:10px;border-radius:999px;background:#1E40AF;border:2px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -1330,6 +1344,36 @@ function requestOptionalStop(routeId, stopId, userId, tripId) {
   };
 }
 
+function requestPassengerStop(routeId, stopId, userId, tripId) {
+  const st = getState(),
+    u = st.users.find(x => x.id === userId),
+    r = st.routes.find(x => x.id === routeId),
+    t = r && st.tripsByUnit[r.unidad];
+  if (!u || u.inactivo) return { ok: false, msg: 'Inicia sesión para solicitar parada.' };
+  if (!r || !t || t.id !== tripId) return { ok: false, msg: 'Este recorrido ya no está activo.' };
+  const p = routeStops(r).find(x => x.id === stopId);
+  if (stopId !== null && (!p || p.index < t.nextStop)) {
+    return { ok: false, msg: 'Esta parada ya fue superada o no está disponible.' };
+  }
+  const pad = st.padron.length ? padronFind(st, u.cedula) : null;
+  if (pad && !pad.activo) return { ok: false, msg: 'Tu registro está inactivo en la base UNC.' };
+  const now = Date.now();
+  setState(s => ({
+    ...s,
+    stopRequests: [
+      ...(s.stopRequests || []).filter(q => !(q.userId === userId && q.tripId === tripId)),
+      ...(stopId === null ? [] : [{ userId, routeId, tripId, unidad: r.unidad, stopId, stopName: p.nombre, ts: now }])
+    ],
+    activePassengerTrips: (s.activePassengerTrips || []).map(v => {
+      if (v.tripId !== tripId || v.pasajero_id !== userId || v.estado_viaje === 'DESCENSO_CONFIRMADO') return v;
+      return stopId === null
+        ? { ...v, parada_destino_id: null, parada_destino_nombre: null, estado_viaje: 'ABORDO_SIN_DESTINO', timestamp_solicitud_parada: null }
+        : { ...v, parada_destino_id: stopId, parada_destino_nombre: p.nombre, estado_viaje: 'PARADA_SOLICITADA', timestamp_solicitud_parada: now };
+    })
+  }));
+  return { ok: true, msg: stopId === null ? 'Solicitud de parada cancelada.' : 'Parada solicitada: ' + p.nombre };
+}
+
 // ============ Movi UNC Piloto · núcleo (datos, QR firmado, GPS) ============
 const {
   useState,
@@ -1342,6 +1386,7 @@ const {
 } = React;
 const IS_APP = !!window.MOVI_APP; // true dentro del APK de la tablet
 const UNIT_DEFAULT = {
+  gps: 'off',
   id: 'UNC-01',
   placa: '',
   chofer: '',
@@ -1716,7 +1761,6 @@ function seed() {
     nombres: 'Andrea',
     apellidos: 'Salas Pérez',
     cedula: '28456123',
-    carnet: 'UNC-2023-0412',
     rol: 'estudiante',
     carrera: 'Ingeniería en Inteligencia Artificial',
     semestre: '5'
@@ -1724,7 +1768,6 @@ function seed() {
     nombres: 'Luis',
     apellidos: 'Gómez Rivas',
     cedula: '29871002',
-    carnet: 'UNC-2024-0088',
     rol: 'estudiante',
     carrera: 'Ingeniería en Inteligencia Artificial',
     semestre: '3'
@@ -1732,7 +1775,6 @@ function seed() {
     nombres: 'Valentina',
     apellidos: 'Ortega',
     cedula: '30112540',
-    carnet: 'UNC-2025-0150',
     rol: 'estudiante',
     carrera: 'Biología (ejemplo)',
     semestre: '1'
@@ -2043,7 +2085,6 @@ function registerUser(data) {
     nombres: pad && pad.nombres || data.nombres.trim(),
     apellidos: pad && pad.apellidos || data.apellidos.trim(),
     cedula: ced,
-    carnet: pad && pad.carnet || data.carnet || '',
     rol: pad && pad.rol || data.rol || 'estudiante',
     carrera: pad && pad.carrera || data.carrera || '',
     semestre: pad && pad.semestre || data.semestre || '',
@@ -2167,7 +2208,6 @@ function validateScan(text, {
     nombre: fullName(u),
     rol: u.rol,
     carrera: u.carrera || '',
-    carnet: u.carnet || '',
     semestre: u.semestre || '',
     fuente: pad ? 'padron' : local ? 'registro' : 'qr-piloto'
   };
@@ -2537,6 +2577,11 @@ function simAt(dist) {
     heading: (hd + 360) % 360
   };
 }
+
+function clearLive() {
+  setState(s => s.live ? { ...s, live: null } : s);
+}
+
 function pushLive(live) {
   setState(s => {
     const tr = s.trail.slice(-79);
@@ -2660,7 +2705,7 @@ function importTabletSetup(data) {
     placa: String(data.unit.placa || ''),
     modelo: String(data.unit.modelo || 'Unidad UNC'),
     capacidad: Math.max(1, Math.min(120, Number(data.unit.capacidad) || 32)),
-    gps: 'sim'
+    gps: 'off'
   };
   setState(s => ({
     ...s,
@@ -2708,14 +2753,37 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function computeOccupancyMetrics(onb, cap) {
+  const C = Math.max(0, Number(cap) || 0);
+  const P = Math.max(0, Number(onb) || 0);
+  const asientosOcupados = Math.min(P, C);
+  const puestosDisponibles = Math.max(0, C - P);
+  const usuariosParados = Math.max(0, P - C);
+  const unidadLlena = C > 0 && P >= C;
+  return { P, C, asientosOcupados, puestosDisponibles, usuariosParados, unidadLlena };
+}
+
 function publicOccupancyInfo(onb, cap) {
-  const c = Math.max(0, Number(cap) || 0);
-  const o = Math.min(c, Math.max(0, Number(onb) || 0));
-  const free = Math.max(0, c - o);
-  const pct = c ? (o / c) * 100 : 0;
-  const lvl = (c > 0 && o >= c) || pct >= 88 ? 2 : pct >= 60 ? 1 : 0;
-  const label = lvl === 2 ? "Unidad Llena" : lvl === 1 ? "Aforo Medio" : "Aforo Bajo (Asientos libres)";
-  return { onb: o, cap: c, free, pct, lvl, label };
+  const m = computeOccupancyMetrics(onb, cap);
+  const pct = m.C ? (m.P / m.C) * 100 : 0;
+  const lvl = m.unidadLlena || pct >= 88 ? 2 : pct >= 60 ? 1 : 0;
+  const label = m.usuariosParados > 0
+    ? `Unidad llena · ${m.usuariosParados} usuario${m.usuariosParados === 1 ? '' : 's'} parado${m.usuariosParados === 1 ? '' : 's'}`
+    : m.unidadLlena ? "Unidad llena · 0 puestos disponibles"
+    : lvl === 1 ? "Aforo medio"
+    : "Aforo bajo (Asientos libres)";
+  return {
+    onb: m.P,
+    cap: m.C,
+    free: m.puestosDisponibles,
+    asientosOcupados: m.asientosOcupados,
+    puestosDisponibles: m.puestosDisponibles,
+    usuariosParados: m.usuariosParados,
+    unidadLlena: m.unidadLlena,
+    pct,
+    lvl,
+    label
+  };
 }
 
 function activePassengerTripsForUnit(st, unitId) {
@@ -2750,6 +2818,51 @@ function solicitarParadaViaje({ viajeId, unidadId, paradaDestinoId, paradaNombre
   return updated;
 }
 
+
+function addBajadaWithUndo(n = 1) {
+  const st = getState(), d = currentDriver(st), t = d && st.tripsByUnit[d.unidad];
+  if (!t) return 0;
+  const avail = onBoardCount(st);
+  const count = Math.min(avail, Math.max(0, Math.floor(Number(n) || 0)));
+  if (!count) return 0;
+  addBajada(count);
+  setState(s => ({
+    ...s,
+    lastExitUndo: { unidad: d.unidad, tripId: t.id, count, ts: Date.now() }
+  }));
+  return count;
+}
+
+function undoLastBajada() {
+  const st = getState(), u = st.lastExitUndo, d = currentDriver(st);
+  if (!u || !d || u.unidad !== d.unidad) return false;
+  if (Date.now() - u.ts > 5500) {
+    setState(s => ({ ...s, lastExitUndo: null }));
+    return false;
+  }
+  const t = st.tripsByUnit[d.unidad];
+  if (!t || t.id !== u.tripId) return false;
+  const nextBajadas = Math.max(0, (t.bajadas || 0) - u.count);
+  const updated = { ...t, bajadas: nextBajadas, salidas: (t.salidas || []).slice(0, -1) };
+  setState(s => ({
+    ...s,
+    trip: updated,
+    tripsByUnit: { ...s.tripsByUnit, [d.unidad]: updated },
+    lastExitUndo: null
+  }));
+  return true;
+}
+
+function clearStopRequestsForStop(unidadId, tripId, stopId) {
+  if (!stopId) return;
+  setState(s => ({
+    ...s,
+    stopRequests: (s.stopRequests || []).filter(
+      q => !(q.unidad === unidadId && (!tripId || q.tripId === tripId) && q.stopId === stopId)
+    )
+  }));
+}
+
 function confirmarDescensoPorParada(unidadId, paradaDestinoId = null, cantidad = null) {
   const st = getState();
   const active = activePassengerTripsForUnit(st, unidadId);
@@ -2768,6 +2881,17 @@ function confirmarDescensoPorParada(unidadId, paradaDestinoId = null, cantidad =
       )
     }));
     addBajada(ids.size);
+    if (paradaDestinoId) {
+      const tripId = st.tripsByUnit[unidadId]?.id || null;
+      clearStopRequestsForStop(unidadId, tripId, paradaDestinoId);
+    }
+  } else if (paradaDestinoId) {
+    const tripId = st.tripsByUnit[unidadId]?.id || null;
+    const reqs = (st.stopRequests || []).filter(q => q.unidad === unidadId && (!tripId || q.tripId === tripId) && q.stopId === paradaDestinoId);
+    const n = Math.min(onBoardCount(st), reqs.length);
+    if (n > 0) addBajada(n);
+    clearStopRequestsForStop(unidadId, tripId, paradaDestinoId);
+    return n;
   } else if (!paradaDestinoId && onBoardCount(st) > 0) {
     addBajada(cantidad || 1);
     return cantidad || 1;
@@ -3752,10 +3876,46 @@ function Scenery(){const id='sc'+React.useId().replace(/[^a-zA-Z0-9]/g,'');retur
       <path fill="#6F8D5E" d="M0 118C70 104 140 100 210 104C280 108 350 96 420 100V124H0Z"/>
     </g></g>
   </svg>);}
-function Seats({onb,cap}){const info=publicOccupancyInfo(onb,cap);
-  return(<div className="seats"><span className="lights" aria-hidden="true"><i className={'g'+(info.lvl===0?' on':'')}/><i className={'y'+(info.lvl===1?' on':'')}/><i className={'r'+(info.lvl===2?' on':'')}/></span>
-    <div className="grow"><b className="small">Aforo en vivo (QR/NFC)</b><div className="xs muted">{info.label} · {info.onb}/{info.cap} puestos ocupados — {info.free} disponibles</div></div>
-    <b className="mono">{info.free}/{info.cap}</b></div>);}
+function SeatSimulation({onb,cap}){
+  const info=publicOccupancyInfo(onb,cap);
+  const total=Math.min(48,Math.max(0,info.cap));
+  const cells=useMemo(()=>Array.from({length:total},(_,i)=>i<info.asientosOcupados),[total,info.asientosOcupados]);
+  return(
+    <div className="seat-sim" aria-label="Simulación gráfica de asientos">
+      <div className="seat-sim-head">
+        <span>Asientos ocupados: <b>{info.asientosOcupados}/{info.cap}</b></span>
+        <span>Disponibles: <b>{info.puestosDisponibles}</b></span>
+      </div>
+      {total>0&&(
+        <div className="seat-grid" role="img" aria-label={info.asientosOcupados+' asientos ocupados y '+info.puestosDisponibles+' disponibles'}>
+          {cells.map((occ,idx)=><span key={idx} className={'seat-cell'+(occ?' occ':' free')} title={'Asiento '+(idx+1)+': '+(occ?'Ocupado':'Disponible')}/>)}
+        </div>
+      )}
+      {info.usuariosParados>0&&(
+        <div className="standing-alert" role="status">
+          <Ic n="Users" s={15}/> <strong>Unidad llena · {info.usuariosParados} usuario{info.usuariosParados===1?'':'s'} parado{info.usuariosParados===1?'':'s'}</strong>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Seats({onb,cap,showGrid=true}){
+  const info=publicOccupancyInfo(onb,cap);
+  return(
+    <div className="col" style={{gap:'8px'}}>
+      <div className="seats">
+        <span className="lights" aria-hidden="true"><i className={'g'+(info.lvl===0?' on':'')}/><i className={'y'+(info.lvl===1?' on':'')}/><i className={'r'+(info.lvl===2?' on':'')}/></span>
+        <div className="grow">
+          <b className="small">Aforo en vivo (QR/NFC)</b>
+          <div className="xs muted">{info.label} · {info.asientosOcupados}/{info.cap} asientos · {info.puestosDisponibles} disponibles</div>
+        </div>
+        <b className="mono">{info.puestosDisponibles}/{info.cap}</b>
+      </div>
+      {showGrid&&<SeatSimulation onb={onb} cap={cap}/>}
+    </div>
+  );
+}
 function Avatar({u,foto,size}){const cls=u&&u.rol?ROLES[u.rol]&&ROLES[u.rol].cls:'x';return <div className={'avatar '+(cls||'')} style={size?{width:size,height:size}:null}>{foto?<img src={foto} alt=""/>:initials(u&&(u.nombre||fullName(u)))}</div>;}
 function RoleChip({rol}){const r=ROLES[rol];if(!r)return <span className="chip mute">Sin rol</span>;return <span className={'chip '+(rol==='estudiante'?'brand':rol==='administrativo'?'info':'warn')}>{r.label}</span>;}
 function ResultChip({r}){const i=RESULT_INFO[r]||{k:'mute',t:r};return <span className={'chip '+i.k}>{i.t}</span>;}
@@ -3787,6 +3947,7 @@ const KEY_LABELS=['Administración','Biblioteca "Marcel Roche"','Comedor IVIC','
 function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followInit=false,compact,route=null,fleet=null,onPickUnit}){
   const el=useRef(null),mapRef=useRef(null),busRef=useRef(null),trailRef=useRef(null),ccsRef=useRef(null),styled=useRef([]),routeLayer=useRef(null),routeFit=useRef(null);
   const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null);
+  const userLocRef=useRef(null),[userPos,setUserPos]=useState(null),[geoErr,setGeoErr]=useState('');
   const [mode,setMode]=useState(initialMode);const modeRef=useRef(initialMode);modeRef.current=mode;const syncRef=useRef(null);const [follow,setFollow]=useState(followInit);
   useEffect(()=>{
     const map=L.map(el.current,{zoomControl:false,zoomAnimation:false,minZoom:11,maxZoom:19,attributionControl:true,preferCanvas:false,zoomSnap:.25});
@@ -3842,6 +4003,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       routeLayer.current=null;
       routeFit.current=null;
       voiceLayerRef.current=null;
+      userLocRef.current=null;
       map.stop();
       map.remove();
       styled.current=[];
@@ -3854,7 +4016,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
   },[mode]);
   useEffect(()=>{const map=mapRef.current;if(!map)return;
     if(trailRef.current)trailRef.current.setLatLngs((trail||[]).map(t=>[t[0],t[1]]));
-    if(live){const stale=Date.now()-live.ts>30000;const cls='busm'+(live.src==='sim'?' sim':'')+(stale?' stale':'');
+    if(live&&live.src==='gps'&&(Date.now()-live.ts<30000)){const stale=false;const cls='busm';
       const html=`<div style="position:relative;transform:translate(-50%,-50%)">${stale?'':'<div class="pulse"></div>'}<div class="${cls}" title="${unitId||''}">${BUS_SVG}</div></div>`;
       if(!busRef.current){busRef.current=L.marker([live.lat,live.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html})}).addTo(map);busRef.current.bindTooltip(unitId||'Unidad',{direction:'top',offset:[0,-18],className:'tt'});}
       else{busRef.current.setTooltipContent(unitId||'Unidad');busRef.current.setLatLng([live.lat,live.lon]);busRef.current.setIcon(L.divIcon({className:'',iconSize:[0,0],html}));}
@@ -3922,6 +4084,56 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
     }
     return ()=>layer.remove();
   },[voiceNav?.ts]);
+
+  useEffect(()=>{
+    if(typeof navigator==='undefined'||!navigator.geolocation)return;
+    const wid=navigator.geolocation.watchPosition(
+      pos=>{
+        const c=pos.coords;
+        setGeoErr('');
+        setUserPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,ts:Date.now()});
+      },
+      err=>{
+        if(err?.code===1)setGeoErr('Permiso de ubicación denegado.');
+        else if(err?.code===2)setGeoErr('Ubicación no disponible en este dispositivo.');
+        else if(err?.code===3)setGeoErr('Tiempo de espera agotado al obtener tu ubicación.');
+      },
+      {enableHighAccuracy:true,maximumAge:5000,timeout:12000}
+    );
+    return ()=>{try{navigator.geolocation.clearWatch(wid);}catch{}};
+  },[]);
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;
+    if(!userPos){if(userLocRef.current){userLocRef.current.remove();userLocRef.current=null;}return;}
+    const html='<div class="user-loc-pin" title="Tu ubicación"><span class="user-loc-dot"></span></div>';
+    if(!userLocRef.current){
+      userLocRef.current=L.marker([userPos.lat,userPos.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html})}).addTo(map);
+      userLocRef.current.bindTooltip('Tu ubicación',{direction:'top',offset:[0,-10],className:'tt'});
+    }else{
+      userLocRef.current.setLatLng([userPos.lat,userPos.lon]);
+    }
+  },[userPos?.lat,userPos?.lon]);
+  const centerOnUser=()=>{
+    if(userPos&&mapRef.current){
+      setFollow(false);
+      mapRef.current.setView([userPos.lat,userPos.lon],Math.max(mapRef.current.getZoom(),16),{animate:true});
+      return;
+    }
+    if(typeof navigator==='undefined'||!navigator.geolocation){toast('Este navegador no soporta geolocalización.','warn');return;}
+    navigator.geolocation.getCurrentPosition(
+      pos=>{
+        const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};
+        setGeoErr('');setUserPos(p);setFollow(false);
+        mapRef.current?.setView([p.lat,p.lon],16,{animate:true});
+      },
+      err=>{
+        const m=err?.code===1?'Activa el permiso de ubicación para centrar el mapa.':err?.code===2?'Señal GPS no disponible.':'No se pudo obtener tu ubicación.';
+        setGeoErr(m);toast(m,'warn');
+      },
+      {enableHighAccuracy:true,timeout:10000}
+    );
+  };
+
   return(<div className="map" style={{height}}>
     <div ref={el} style={{position:'absolute',inset:0}}/>
     <div className="map-tools">
@@ -3931,7 +4143,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
         map.setMinZoom(10.5);
         map.fitBounds(fleet.map(unit => [unit.live.lat, unit.live.lon]), {padding:[40,40],maxZoom:16});
       }}>Ver flota</button>}
-      <button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
+      <button type="button" onClick={centerOnUser} title={geoErr||'Centrar en mi ubicación'}>Centrar en mi ubicación</button><button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
       {CCS&&<button type="button" aria-pressed={mode==='ccs'} onClick={()=>setMode('ccs')}>Gran Caracas</button>}
       {routeStops(route).some(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng))&&<button type="button" onClick={()=>{setFollow(false);mapRef.current?.fitBounds(routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]),{padding:[36,42]});}}>Ver ruta</button>}{!compact&&<button type="button" aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>Seguir unidad</button>}
     </div>
@@ -3957,7 +4169,6 @@ function RegisterForm({
     nombres: '',
     apellidos: '',
     cedula: '',
-    carnet: '',
     rol: roles[0],
     carrera: '',
     semestre: '',
@@ -4178,7 +4389,7 @@ function PassCard({
       <p>Presenta el QR al subir al bus.</p>
       <dl>
         <div><dt>Nombre</dt><dd>{fullName(user)}</dd></div>
-        <div><dt>Cédula / ID UNC</dt><dd>{user.cedula}{user.carnet ? ' · ' + user.carnet : ''}</dd></div>
+        <div><dt>Cédula / ID UNC</dt><dd>{user.cedula}</dd></div>
         <div><dt>Estado de cuenta</dt><dd>{accountStatus}</dd></div>
       </dl>
     </section>
@@ -4196,7 +4407,7 @@ function PassCard({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return <div className="col personal-pass"><div className="idcard"><Ridge /><div className="row wrap"><span className="id-eyebrow">Mi credencial de transporte UNC</span><RoleChip rol={user.rol} /></div><b className="id-name">{fullName(user)}</b><div className="id-meta mono">V-{user.cedula}{user.carnet ? ' · ' + user.carnet : ''}</div><div className="id-foot">{user.carrera || rol}</div></div>
+  return <div className="col personal-pass"><div className="idcard"><Ridge /><div className="row wrap"><span className="id-eyebrow">Mi credencial de transporte UNC</span><RoleChip rol={user.rol} /></div><b className="id-name">{fullName(user)}</b><div className="id-meta mono">V-{user.cedula}</div><div className="id-foot">{user.carrera || rol}</div></div>
  <div className="sheet"><div className="sheet-h"><h2>Mi QR personal</h2>{onLogout && <button className="btn sm" onClick={onLogout}>Cambiar de cuenta</button>}</div><QRSvg text={token} label={'Pase QR de ' + fullName(user)} /><p className="pass-instruction">Acerca este código al lector FRM-9300D al subir al transporte.</p><span className="chip brand">Pase individual · Reutilizable</span><div className="token mono"><span>ID DE CREDENCIAL</span>{credentialId(user)}</div><p className="xs muted">Este pase te identifica en cada recorrido. El registro de ingresos queda en la interfaz del conductor.</p><button className="btn primary" onClick={print}><Ic n="Download" s={18} />Descargar mi QR</button>{user.verificado && <span className="chip ok">Verificado en la base UNC</span>}</div></div>;
 }
 
@@ -4209,6 +4420,27 @@ function ActivePassengerTripCard({ user }) {
   const trip = trips[trips.length - 1] || null;
   const route = trip && st.routes.find(r => r.id === trip.ruta_id);
   const stops = route ? routeStops(route) : [];
+  const unit = trip ? (st.fleet.find(u => u.id === trip.unidad_id) || st.unit) : st.unit;
+  const activeTrip = trip ? st.tripsByUnit[trip.unidad_id] : null;
+  const unitAboard = activeTrip
+    ? Math.max(0, st.boardings.filter(b => b.resultado === 'ok' && b.unidad === trip.unidad_id && b.tripId === activeTrip.id).length - (activeTrip.bajadas || 0) - (activeTrip.ajusteAforo || 0))
+    : 0;
+  const reqCounts = useMemo(() => {
+    const counts = {};
+    if (!trip) return counts;
+    for (const q of (st.stopRequests || [])) {
+      if (q.unidad === trip.unidad_id && (!activeTrip || q.tripId === activeTrip.id) && q.stopId) {
+        counts[q.stopId] = (counts[q.stopId] || 0) + 1;
+      }
+    }
+    for (const v of (st.activePassengerTrips || [])) {
+      if (v.unidad_id === trip.unidad_id && v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA && v.parada_destino_id) {
+        counts[v.parada_destino_id] = Math.max(counts[v.parada_destino_id] || 0, 1);
+      }
+    }
+    return counts;
+  }, [st.stopRequests, st.activePassengerTrips, trip?.unidad_id, activeTrip?.id]);
+
   const [selectedStop, setSelectedStop] = useState("");
   useEffect(() => {
     const vStop = st.voiceNav?.destination?.stopId;
@@ -4231,6 +4463,8 @@ function ActivePassengerTripCard({ user }) {
   const destId = selectedStop || (stops[stops.length - 1]?.id || "parada-proxima");
   const destStop = stops.find(p => p.id === destId);
   const destName = destStop?.nombre || trip.parada_destino_nombre || "Próxima parada";
+  const countHere = reqCounts[destId] || 0;
+
   return (
     <section className="card" aria-label="Modo Viaje Activo">
       <div className="card-h">
@@ -4240,29 +4474,54 @@ function ActivePassengerTripCard({ user }) {
         </span>
       </div>
       <p className="small muted">{route ? route.nombre : "Recorrido activo"} · Validación: {trip.metodo_validacion}</p>
+      <Seats onb={unitAboard} cap={unit.capacidad} />
       {stops.length > 0 && (
-        <label className="field">
-          Parada de descenso
+        <label className="field" style={{ marginTop: "8px" }}>
+          Pedir parada / Seleccionar bajada (Ruta IVIC)
           <select value={destId} onChange={e => setSelectedStop(e.target.value)}>
-            {stops.map(p => <option key={p.id} value={p.id}>{p.orden}. {p.nombre}</option>)}
+            {stops.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.orden}. {p.nombre}{reqCounts[p.id] ? ` (${reqCounts[p.id]} bajada${reqCounts[p.id] === 1 ? '' : 's'} solicitada${reqCounts[p.id] === 1 ? '' : 's'})` : ""}
+              </option>
+            ))}
           </select>
         </label>
       )}
       {trip.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA ? (
-        <p className="ok" role="status"><strong>Parada solicitada al conductor</strong> ({trip.parada_destino_nombre || destName})</p>
+        <div className="col" style={{ gap: "8px" }}>
+          <p className="ok" role="status">
+            <strong>Parada solicitada al conductor</strong> ({trip.parada_destino_nombre || destName}
+            {countHere > 0 ? ` · ${countHere} bajada${countHere === 1 ? '' : 's'} solicitada${countHere === 1 ? '' : 's'}` : ""})
+          </p>
+          <div className="row wrap">
+            {route && activeTrip && (
+              <button type="button" className="btn sm" onClick={() => requestPassengerStop(route.id, destId, user.id, activeTrip.id)}>
+                Cambiar a parada seleccionada
+              </button>
+            )}
+            {route && activeTrip && (
+              <button type="button" className="btn sm" onClick={() => requestPassengerStop(route.id, null, user.id, activeTrip.id)}>
+                Cancelar parada
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         <button
           type="button"
           className="btn primary"
           style={{ width: "100%", padding: "14px 16px", fontWeight: 700 }}
-          onClick={() => solicitarParadaViaje({
-            viajeId: trip.id,
-            unidadId: trip.unidad_id,
-            paradaDestinoId: destId,
-            paradaNombre: destName
-          })}
+          onClick={() => {
+            if (route && activeTrip) requestPassengerStop(route.id, destId, user.id, activeTrip.id);
+            solicitarParadaViaje({
+              viajeId: trip.id,
+              unidadId: trip.unidad_id,
+              paradaDestinoId: destId,
+              paradaNombre: destName
+            });
+          }}
         >
-          SOLICITAR PARADA
+          PEDIR PARADA / SELECCIONAR BAJADA
         </button>
       )}
     </section>
@@ -4330,102 +4589,49 @@ function StaffPass() {
 const TAB_ID = uid();
 // Motor de posición activo mientras está montada la consola del conductor.
 function PositionEngine() {
-  const mode = useStore(s => s.unit.gps || 'sim');
+  const mode = useStore(s => s.unit.gps || 'off');
   const active = useStore(s => s.trip?.id);
   const unitId = useStore(s => s.unit.id);
   useEffect(() => {
-    if (!active) return;
+    if (mode !== 'gps' || !active) {
+      clearLive();
+      return;
+    }
     let disposed = false;
-    let watch = null,
-      timer = null,
-      dist = 0,
-      stopUntil = 0;
-    const others = () => {
-      const l = getState().live;
-      return l && l.tab !== TAB_ID && Date.now() - l.ts < 6000;
-    };
-    const runSim = () => {
-      if (disposed || timer !== null) return;
-      const l = getState().live;
-      if (l && l.src === 'sim' && typeof l.dist === 'number') dist = l.dist;
-      timer = setInterval(() => {
-        if (disposed || others()) return;
-        const now = Date.now();
-        let v = 0;
-        if (now > stopUntil) {
-          v = 6 + Math.random() * 2.5;
-          dist += v * 2;
-          const p = simAt(dist);
-          if (Math.random() < .025) stopUntil = now + 8000 + Math.random() * 8000; // parada breve
-          pushLive({
-            lat: p.lat,
-            lon: p.lon,
-            heading: p.heading,
-            speed: v,
-            acc: 8,
-            ts: now,
-            src: 'sim',
-            dist,
-            tab: TAB_ID
-          });
-        } else {
-          const p = simAt(dist);
-          pushLive({
-            lat: p.lat,
-            lon: p.lon,
-            heading: p.heading,
-            speed: 0,
-            acc: 8,
-            ts: now,
-            src: 'sim',
-            dist,
-            tab: TAB_ID
-          });
-        }
-      }, 2000);
-    };
-    const runGps = () => {
-      if (!navigator.geolocation) {
-        toast('Este dispositivo no ofrece GPS: se usa la posición simulada.', 'bad');
-        setState(s => ({
-          ...s,
-          unit: {
-            ...s.unit,
-            gps: 'sim'
-          }
-        }));
-        return;
-      }
-      watch = navigator.geolocation.watchPosition(p => {
-        if (disposed || watch === null) return;
-        const c = p.coords;
-        pushLive({
-          lat: c.latitude,
-          lon: c.longitude,
-          heading: c.heading,
-          speed: c.speed,
-          acc: c.accuracy,
-          ts: Date.now(),
-          src: 'gps',
-          tab: TAB_ID
-        });
-      }, e => {
-        if (disposed || watch === null) return;
-        if (mode === 'gps' || IS_APP) toast('GPS no disponible (' + (e.code === 1 ? 'permiso denegado' : e.code === 2 ? 'sin señal' : 'tiempo agotado') + '). Se usa la posición simulada.', 'bad');
-        if (watch != null) navigator.geolocation.clearWatch(watch);
-        watch = null;
-        runSim();
-      }, {
-        enableHighAccuracy: true,
-        maximumAge: 2000,
-        timeout: 20000
+    let watch = null;
+    if (!navigator.geolocation) {
+      toast('Este dispositivo no ofrece GPS para transmitir la ubicación de la unidad.', 'bad');
+      setUnitGps('off');
+      clearLive();
+      return;
+    }
+    watch = navigator.geolocation.watchPosition(p => {
+      if (disposed || watch === null) return;
+      const c = p.coords;
+      pushLive({
+        lat: c.latitude,
+        lon: c.longitude,
+        heading: c.heading,
+        speed: c.speed,
+        speedKmh: c.speed != null ? c.speed * 3.6 : 0,
+        acc: c.accuracy,
+        ts: Date.now(),
+        src: 'gps',
+        tab: TAB_ID
       });
-    };
-    if (mode === 'gps' || mode === 'auto' && IS_APP) runGps();else runSim();
+    }, e => {
+      if (disposed || watch === null) return;
+      toast('Señal GPS perdida o denegada (' + (e.code === 1 ? 'permiso denegado' : e.code === 2 ? 'sin señal' : 'tiempo agotado') + '). Unidad oculta del mapa.', 'bad');
+      clearLive();
+    }, {
+      enableHighAccuracy: true,
+      maximumAge: 2000,
+      timeout: 15000
+    });
     return () => {
       disposed = true;
       if (watch != null) navigator.geolocation.clearWatch(watch);
-      clearInterval(timer);
+      clearLive();
     };
   }, [mode, active, unitId]);
   return null;
@@ -4578,10 +4784,22 @@ function UnitApp() {
     setScanQueue(q=>[...q,r]);
     beep(r.resultado === 'ok' ? 'ok' : 'warn');
   };
-  return <div className="col driver-console">{trip && <><PositionEngine /><TelemetrySender /></>}<RelaySettings /><div className="hero-card driver-hero"><Ridge /><div className="row wrap"><div className="grow"><span className="eyebrow">Conductor · {d.nombre}</span><h1>{unit.id} · {unit.modelo}</h1><span className="chip glass">{unit.placa || 'Placa por cargar'}</span></div><button type="button" className="btn onhero" onClick={() => setInternalDriver(d.id)}>Acceso interno</button><button className="btn onhero" onClick={logoutDriver}>Cerrar sesión</button></div></div><div className="row wrap driver-controls"><select aria-label="Ruta del recorrido" disabled={!!trip} value={trip?.routeId || routeId} onChange={e => R(e.target.value)}><option value="">Prueba sin ruta asignada</option>{routes.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select>{trip ? <button className="btn" onClick={endTrip}>Finalizar ruta</button> : <button className="btn primary" onClick={() => {
+  return <div className="col driver-console"><PositionEngine />{trip && st.unit.gps === 'gps' && <TelemetrySender />}<RelaySettings /><div className="hero-card driver-hero"><Ridge /><div className="row wrap"><div className="grow"><span className="eyebrow">Conductor · {d.nombre}</span><h1>{unit.id} · {unit.modelo}</h1><span className="chip glass">{unit.placa || 'Placa por cargar'}</span></div><button type="button" className="btn onhero" onClick={() => setInternalDriver(d.id)}>Acceso interno</button><button className="btn onhero" onClick={logoutDriver}>Cerrar sesión</button></div></div><div className="row wrap driver-controls"><select aria-label="Ruta del recorrido" disabled={!!trip} value={trip?.routeId || routeId} onChange={e => R(e.target.value)}><option value="">Prueba sin ruta asignada</option>{routes.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select>{trip ? <button className="btn" onClick={endTrip}>Finalizar ruta</button> : <button className="btn primary" onClick={() => {
         const r = startTrip(routeId || null);
         if (!r.ok) toast(r.msg, 'bad');
-      }}>Iniciar ruta</button>}<button className="btn driver-advance" disabled={!route||!nextRouteStop(route,trip,st)} onClick={advanceDriverStop}><Ic n="ChevronsRight"/>Siguiente parada</button><span className="chip mute">{trip ? trip.routeName : 'Sin recorrido activo'}</span><LiveStatus live={st.live} /></div><HidReader onRead={scan} />{result&&<div className={'driver-scan-flash '+(result.resultado==='ok'?'approved':'rejected')} role="status" aria-live="polite" aria-atomic="true"><span className="scan-flash-icon"><Ic n={result.resultado==='ok'?'CheckCircle2':'AlertTriangle'} s={36}/></span><div><span className="scan-flash-state">{RESULT_INFO[result.resultado]?.t||'Lectura recibida'}</span><strong>{result.nombre||result.motivo||'No se pudo identificar el pase'}</strong></div></div>}<div className="tabs driver-tabs">{[['mapa', 'Mapa en vivo'], ['ingresos', 'Ingresos'], ['rutas', 'Mis rutas'], ['aforo','Aforo y Paradas']].map(([k, l]) => <button className="tab" key={k} aria-selected={tab === k} onClick={() => T(k)}>{l}</button>)}</div>{tab === 'aforo' && <AforoParadasPanel st={st} unit={unit} trip={trip} route={route} onReset={() => setResetTrip(trip.id)} />}{tab === 'mapa' && <><div className="card driver-map"><div className="card-h"><h2>Ubicación de mi tablet / bus</h2><div className="row wrap"><button className="btn sm" onClick={() => setUnitGps('gps')}>Usar GPS de la tablet</button><button className="btn sm" onClick={() => setUnitGps('sim')}>Simular posición</button></div></div><MapView height={460} live={st.live} trail={st.trail} unitId={unit.id} follow route={publicRoute(previewRoute, route ? trip : null, st)} /><RouteLegend /><CabinStops route={previewRoute} trip={route ? trip : null} st={st} /><p className="xs muted">{st.live?.src === 'gps' ? 'Posición real reportada por la tablet.' : 'Posición SIMULADA en el campus; no representa un viaje real.'} El trazo de ruta es orientativo sobre vías OSM; las conexiones punteadas requieren validar el acceso.</p></div><aside className="card driver-next"><CabinOccupancy st={st} unit={unit} trip={trip} onReset={() => setResetTrip(trip.id)} /><StopRequestsQueue st={st} unit={unit} trip={trip} route={route} /></aside></>}{tab === 'rutas' && <section className="driver-routes"><DriverRoutes routes={routes} /></section>} {tab === 'ingresos' && <div className="card driver-history"><div className="card-h"><h2>Ingresos de {unit.id}</h2><label><input type="checkbox" checked={all} onChange={e => A(e.target.checked)} /> Incluir recorridos anteriores</label></div><p>{rows.filter(b => b.resultado === 'ok').length} abordajes válidos · {rows.filter(b => b.resultado === 'duplicado').length} lecturas repetidas</p><div className="tbl-wrap"><table><thead><tr>{['Fecha / hora', 'Persona', 'Cédula', 'Perfil', 'Carnet / carrera', 'Resultado'].map(l => <th key={l}>{l}</th>)}</tr></thead><tbody>{rows.slice().reverse().map(b => <tr key={b.id}><td>{fdate(b.ts)}</td><td>{b.nombre || 'No identificado'}</td><td>{b.cedula || '—'}</td><td>{ROLES[b.rol]?.label || '—'}</td><td>{b.carnet} {b.carrera}</td><td><ResultChip r={b.resultado} /></td></tr>)}</tbody></table></div>{!rows.length && <p className="empty">Sin lecturas en este recorrido.</p>}</div>}{internalDriver === d.id && <InternalAdminAccess driverId={d.id} unitId={unit.id} onClose={() => {
+      }}>Iniciar ruta</button>}<button className="btn driver-advance" disabled={!route||!nextRouteStop(route,trip,st)} onClick={advanceDriverStop}><Ic n="ChevronsRight"/>Siguiente parada</button><span className="chip mute">{trip ? trip.routeName : 'Sin recorrido activo'}</span><LiveStatus live={st.live} /></div><HidReader onRead={scan} />{result&&<div className={'driver-scan-flash '+(result.resultado==='ok'?'approved':'rejected')} role="status" aria-live="polite" aria-atomic="true"><span className="scan-flash-icon"><Ic n={result.resultado==='ok'?'CheckCircle2':'AlertTriangle'} s={36}/></span><div><span className="scan-flash-state">{RESULT_INFO[result.resultado]?.t||'Lectura recibida'}</span><strong>{result.nombre||result.motivo||'No se pudo identificar el pase'}</strong></div></div>}<div className="tabs driver-tabs">{[['mapa', 'Mapa en vivo'], ['ingresos', 'Ingresos'], ['rutas', 'Mis rutas'], ['aforo','Aforo y Paradas']].map(([k, l]) => <button className="tab" key={k} aria-selected={tab === k} onClick={() => T(k)}>{l}</button>)}</div>{tab === 'aforo' && <AforoParadasPanel st={st} unit={unit} trip={trip} route={route} onReset={() => setResetTrip(trip.id)} />}{tab === 'mapa' && <><div className="card driver-map"><div className="card-h"><h2>Ubicación de mi tablet / bus</h2><div className="row wrap">
+  <span className={'chip ' + (unit.gps === 'gps' ? 'ok' : 'mute')} role="status">
+    <span className="dot" />{unit.gps === 'gps' ? 'GPS Activo' : 'GPS Inactivo'}
+  </span>
+  <button
+    type="button"
+    className={'btn gps-toggle-btn ' + (unit.gps === 'gps' ? '' : 'primary')}
+    onClick={() => setUnitGps(unit.gps === 'gps' ? 'off' : 'gps')}
+  >
+    <Ic n={unit.gps === 'gps' ? 'NavigationOff' : 'Navigation'} s={18} />
+    {unit.gps === 'gps' ? 'Desactivar GPS de la unidad' : 'Activar GPS de la unidad'}
+  </button>
+</div></div><MapView height={460} live={st.live} trail={st.trail} unitId={unit.id} follow route={publicRoute(previewRoute, route ? trip : null, st)} /><RouteLegend /><CabinStops route={previewRoute} trip={route ? trip : null} st={st} /><p className="xs muted">{unit.gps === 'gps' && st.live?.src === 'gps' ? 'GPS Activo: ubicación real reportada por la tablet.' : 'GPS Inactivo: la unidad no se muestra en el mapa hasta activar el GPS.'} El trazo de ruta es orientativo sobre vías OSM; las conexiones punteadas requieren validar el acceso.</p></div><aside className="card driver-next"><CabinOccupancy st={st} unit={unit} trip={trip} onReset={() => setResetTrip(trip.id)} /><StopRequestsQueue st={st} unit={unit} trip={trip} route={route} /></aside></>}{tab === 'rutas' && <section className="driver-routes"><DriverRoutes routes={routes} /></section>} {tab === 'ingresos' && <div className="card driver-history"><div className="card-h"><h2>Ingresos de {unit.id}</h2><label><input type="checkbox" checked={all} onChange={e => A(e.target.checked)} /> Incluir recorridos anteriores</label></div><p>{rows.filter(b => b.resultado === 'ok').length} abordajes válidos · {rows.filter(b => b.resultado === 'duplicado').length} lecturas repetidas</p><div className="tbl-wrap"><table><thead><tr>{['Fecha / hora', 'Persona', 'Cédula', 'Perfil', 'Carrera', 'Resultado'].map(l => <th key={l}>{l}</th>)}</tr></thead><tbody>{rows.slice().reverse().map(b => <tr key={b.id}><td>{fdate(b.ts)}</td><td>{b.nombre || 'No identificado'}</td><td>{b.cedula || '—'}</td><td>{ROLES[b.rol]?.label || '—'}</td><td>{b.carrera || '—'}</td><td><ResultChip r={b.resultado} /></td></tr>)}</tbody></table></div>{!rows.length && <p className="empty">Sin lecturas en este recorrido.</p>}</div>}{internalDriver === d.id && <InternalAdminAccess driverId={d.id} unitId={unit.id} onClose={() => {
     setInternalDriver(null);
   }} />}{resetTrip && <Modal title="Reiniciar aforo a 0" onClose={() => setResetTrip(null)}><p>Se corrige el total a bordo y se conserva el historial de subidas y bajadas.</p><div className="row wrap"><button className="btn" onClick={() => setResetTrip(null)}>Cancelar</button><button className="btn primary" onClick={() => { resetCabinOccupancy(resetTrip); setResetTrip(null); }}>Confirmar reinicio</button></div></Modal>}<div className="note driver-note"><Ic n="Info" /><span>Los ingresos se guardan en esta tablet. El lector permanece activo en el mapa mientras la app está abierta; no opera con la pantalla bloqueada.</span></div></div>;
 }
@@ -4780,7 +4998,9 @@ function PublicFleet({
     lr = st.routes.find(r => r.id === lt?.routeId),
     preview = lr || st.routes.find(r => r.unidad === st.unit.id && r.builtin),
     hasRemote = state === 'servidor' && remote.length > 0,
-    units = hasRemote ? remote : st.live ? [{
+    units = hasRemote
+      ? remote.filter(u => u.live && u.live.src === 'gps' && Date.now() - u.live.ts < 30000)
+      : (st.unit.gps === 'gps' && st.live && st.live.src === 'gps' && Date.now() - st.live.ts < 30000) ? [{
       id: st.unit.id,
       live: st.live,
       trail: st.trail,
@@ -4817,9 +5037,10 @@ function PublicFleet({
       </p>}
       <MapView height={440} compact live={bus?.live || null} trail={bus?.trail || []}
         unitId={bus?.id} follow={!!bus} route={mapRoute} />
+      {fresh && bus?.occupancy && <Seats onb={bus.occupancy.aboard} cap={bus.occupancy.capacity} />}
       <RouteLegend />
-      {bus?.route?.stops && <details>
-        <summary>Solicitar parada opcional</summary>
+      {bus?.route?.stops && <details open>
+        <summary>Pedir parada / Seleccionar bajada</summary>
         <OptionalStopRequest key={bus.id + bus.route.tripId} user={user}
           bus={{...bus, route: mapRoute}} remote={hasRemote} onUpdate={() => refresh.current()} />
       </details>}
@@ -4844,7 +5065,7 @@ function OptionalStopRequest({
     [busy, B] = useState(false),
     [msg, M] = useState('');
   const route = bus.route,
-    stops = routeStops(route).filter(p => p.opcional && p.index >= route.nextStop),
+    stops = routeStops(route).filter(p => p.index >= (route.nextStop || 0)),
     stale = Date.now() - bus.live.ts >= 30000;
   const submit = async stopId => {
     if (busy) return;
@@ -4852,7 +5073,7 @@ function OptionalStopRequest({
     M('');
     try {
       if (!remote) {
-        const r = requestOptionalStop(route.id, stopId, user.id, route.tripId);
+        const r = requestPassengerStop(route.id, stopId, user.id, route.tripId);
         M(r.msg);
         if (r.ok) P(stopId || '');
         return;
@@ -4896,7 +5117,7 @@ function OptionalStopRequest({
       B(false);
     }
   };
-  return <section className="stop-request"><h3>¿En qué parada opcional te quedas?</h3><p className="xs muted">Residencia, Biblioteca Marcel Roche y sede principal siempre se visitan. Una solicitud basta para incluir la parada en este recorrido.</p><label className="field">Mi destino opcional<select value={pick} onChange={e => P(e.target.value)} disabled={busy || stale}><option value="">Seleccionar parada</option>{stops.map(p => <option value={p.id} key={p.id}>{p.orden}. {p.nombre}</option>)}</select></label><div className="row wrap"><button className="btn primary" disabled={!pick || busy || stale} onClick={() => submit(pick)}>Solicitar parada</button><button className="btn" disabled={busy || stale} onClick={() => submit(null)}>Cancelar solicitud</button></div>{stale && <p className="small">La unidad no está transmitiendo. Espera una posición reciente.</p>}{msg && <p role="status">{msg}</p>}</section>;
+  return <section className="stop-request"><h3>Pedir parada / Seleccionar bajada</h3><p className="xs muted">Residencia, Biblioteca Marcel Roche y sede principal siempre se visitan. Una solicitud basta para incluir la parada en este recorrido.</p><label className="field">Mi destino opcional<select value={pick} onChange={e => P(e.target.value)} disabled={busy || stale}><option value="">Seleccionar parada</option>{stops.map(p => <option value={p.id} key={p.id}>{p.orden}. {p.nombre}{route.stopCounts?.[p.id] ? ' (' + route.stopCounts[p.id] + ' bajadas)' : ''}</option>)}</select></label><div className="row wrap"><button className="btn primary" disabled={!pick || busy || stale} onClick={() => submit(pick)}>Solicitar parada</button><button className="btn" disabled={busy || stale} onClick={() => submit(null)}>Cancelar solicitud</button></div>{stale && <p className="small">La unidad no está transmitiendo. Espera una posición reciente.</p>}{msg && <p role="status">{msg}</p>}</section>;
 }
 function FleetAdmin() {
   const st = useStore(s => s),
@@ -4946,17 +5167,16 @@ function CabinStops({route, trip, st}) {
   </section>;
 }
 function StopRequestsQueue({ st, unit, trip, route }) {
-  const activeTrips = activePassengerTripsForUnit(st, unit.id);
-  const requested = activeTrips.filter(v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA);
   const stops = route ? routeStops(route) : [];
   const orderMap = new Map(stops.map((s, idx) => [s.id, idx]));
   const groupedMap = new Map();
-  for (const t of requested) {
-    const k = t.parada_destino_id || "proxima";
+
+  const addEntry = (id, nombre, prioritario = false) => {
+    const k = id || "proxima";
     if (!groupedMap.has(k)) {
       groupedMap.set(k, {
         id: k,
-        nombre: t.parada_destino_nombre || stops.find(s => s.id === k)?.nombre || "Próxima parada",
+        nombre: nombre || stops.find(s => s.id === k)?.nombre || "Próxima parada",
         count: 0,
         prioritario: false,
         order: orderMap.has(k) ? orderMap.get(k) : 999
@@ -4964,13 +5184,30 @@ function StopRequestsQueue({ st, unit, trip, route }) {
     }
     const g = groupedMap.get(k);
     g.count += 1;
-    if (PRIORITY_PROFILES.has(t.perfil_tarifario)) g.prioritario = true;
+    if (prioritario) g.prioritario = true;
+  };
+
+  for (const t of activePassengerTripsForUnit(st, unit.id)) {
+    if (t.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA) {
+      addEntry(t.parada_destino_id, t.parada_destino_nombre, PRIORITY_PROFILES.has(t.perfil_tarifario));
+    }
   }
+  const activeTripId = trip?.id;
+  for (const q of (st.stopRequests || [])) {
+    if (q.unidad === unit.id && (!activeTripId || q.tripId === activeTripId) && q.stopId) {
+      // Avoid double-counting if already counted via activePassengerTrips
+      const alreadyInTx = activePassengerTripsForUnit(st, unit.id).some(
+        v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA && v.pasajero_id === q.userId && v.parada_destino_id === q.stopId
+      );
+      if (!alreadyInTx) addEntry(q.stopId, q.stopName, false);
+    }
+  }
+
   const queue = Array.from(groupedMap.values()).sort((a, b) => a.order - b.order);
 
   return (
     <section className="cabin-occupancy" aria-label="Paradas solicitadas">
-      <h3>Cola de Paradas Solicitadas</h3>
+      <h3>Paradas con bajadas acumuladas</h3>
       {!queue.length ? (
         <p className="xs muted">Sin solicitudes de parada activas.</p>
       ) : (
@@ -4979,18 +5216,21 @@ function StopRequestsQueue({ st, unit, trip, route }) {
             <li key={q.id} className="card" style={{ padding: "10px 12px" }}>
               <div className="row wrap">
                 <div className="grow">
-                  <strong className="small">Solicitud de parada en {q.nombre}</strong>
+                  <strong className="small">{q.nombre}: {q.count} solicitan bajar</strong>
                   <div className="xs muted">
-                    {q.count} pasajero(s) por bajar{q.prioritario ? " · Incluye cupo prioritario" : ""}
+                    {q.prioritario ? "Incluye cupo prioritario · " : ""}1 toque descuenta {q.count} y reinicia parada
                   </div>
                 </div>
                 <button
                   type="button"
-                  className="btn sm primary"
+                  className="btn primary exit-btn-lg"
                   disabled={!trip}
-                  onClick={() => confirmarDescensoPorParada(unit.id, q.id === "proxima" ? null : q.id)}
+                  onClick={() => {
+                    confirmarDescensoPorParada(unit.id, q.id === "proxima" ? null : q.id);
+                    toast("Confirmadas " + q.count + " bajadas en " + q.nombre);
+                  }}
                 >
-                  Confirmar Descenso (-{q.count})
+                  Confirmar (-{q.count})
                 </button>
               </div>
             </li>
@@ -4998,6 +5238,52 @@ function StopRequestsQueue({ st, unit, trip, route }) {
         </ul>
       )}
     </section>
+  );
+}
+
+function DriverExitPad({ trip, aboard }) {
+  const undoInfo = useStore(s => s.lastExitUndo);
+  const now = useNow(500);
+  const canUndo = Boolean(undoInfo && trip && undoInfo.tripId === trip.id && (now - undoInfo.ts) <= 5000);
+  return (
+    <div className="driver-exit-pad col" style={{ gap: "10px", marginTop: "10px" }}>
+      <div className="row wrap" style={{ gap: "8px" }}>
+        <button
+          type="button"
+          className="btn primary exit-btn-lg grow"
+          disabled={!trip || !aboard}
+          onClick={() => addBajadaWithUndo(1)}
+        >
+          -1 Bajada
+        </button>
+        {canUndo && (
+          <button
+            type="button"
+            className="btn exit-btn-lg"
+            style={{ background: "#FFF3CD", borderColor: "#D49A3C", color: "#5C3D0B" }}
+            onClick={() => {
+              if (undoLastBajada()) toast("Última bajada deshecha.");
+            }}
+          >
+            Deshacer (-{undoInfo.count})
+          </button>
+        )}
+      </div>
+      <div className="keypad-1-9" role="group" aria-label="Bajada rápida de 1 a 9 pasajeros">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
+          <button
+            key={n}
+            type="button"
+            className="btn exit-btn-lg"
+            disabled={!trip || !aboard}
+            onClick={() => addBajadaWithUndo(n)}
+            aria-label={"Registrar " + n + " bajadas"}
+          >
+            -{n}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -5009,19 +5295,20 @@ function CabinOccupancy({ st, unit, trip, onReset }) {
   const prio = priorityOccupiedCount(st, unit.id);
   return (
     <section className="cabin-occupancy">
-      <h2>Aforo y Paradas</h2>
+      <h2>Aforo y Salidas</h2>
       <div className="cabin-count">
-        <strong>{info.onb}</strong><span> / {info.cap} ocupados · Disponibles: {info.free}</span>
+        <strong>{info.asientosOcupados}</strong><span> / {info.cap} asientos · Libres: {info.puestosDisponibles}</span>
       </div>
       <span className={"chip " + (info.lvl === 2 ? "bad" : info.lvl === 1 ? "warn" : "ok")}>{info.label}</span>
       <Seats onb={aboard} cap={unit.capacidad} />
       <dl className="cabin-totals">
         <div><dt>Subidas hoy</dt><dd>{up.reduce((sum, count) => sum + count, 0)}</dd></div>
         <div><dt>Bajadas hoy</dt><dd>{down.reduce((sum, count) => sum + count, 0)}</dd></div>
+        <div><dt>Parados</dt><dd>{info.usuariosParados}</dd></div>
         <div><dt>Prioritarios</dt><dd>{prio}</dd></div>
       </dl>
+      <DriverExitPad trip={trip} aboard={aboard} />
       <div className="row wrap cabin-actions">
-        <button className="btn sm" disabled={!trip || !aboard} onClick={() => confirmarDescensoPorParada(unit.id, null, 1)}>Confirmar descenso (-1)</button>
         <button className="btn sm" disabled={!trip || !aboard} onClick={onReset}>Reiniciar aforo a 0</button>
       </div>
     </section>
@@ -5041,17 +5328,16 @@ function AforoParadasPanel({ st, unit, trip, route, onReset }) {
     <section className="col" aria-label="Aforo y Paradas">
       <div className="card">
         <div className="card-h">
-          <h2>Aforo Transaccional en Vivo · {unit.id}</h2>
+          <h2>Aforo en Vivo · {unit.id}</h2>
           <span className={"chip " + (info.lvl === 2 ? "bad" : info.lvl === 1 ? "warn" : "ok")}>{info.label}</span>
         </div>
         <p className="small">
-          <strong>Ocupados: {info.onb} / {info.cap}</strong> | <strong>Disponibles: {info.free}</strong> · Cupos prioritarios ocupados: <strong>{prio}</strong>
+          <strong>Asientos ocupados: {info.asientosOcupados} / {info.cap}</strong> | <strong>Disponibles: {info.puestosDisponibles}</strong> ·{" "}
+          <strong>Parados: {info.usuariosParados}</strong> · Prioritarios: <strong>{prio}</strong>
         </p>
         <Seats onb={aboard} cap={unit.capacidad} />
-        <p className="xs muted">
-          Conteo determinístico sin cámaras 3D: +1 al validar QR/NFC · -1 al confirmar detención GPS (&le; 35 m y &le; 3 km/h por 4 s) o toque manual del conductor.
-        </p>
-        <div className="row wrap" style={{ marginTop: "8px" }}>
+        <DriverExitPad trip={trip} aboard={aboard} />
+        <div className="row wrap" style={{ marginTop: "12px" }}>
           <label className="small">
             Puestos de {unit.id} (16–40):{" "}
             <input
@@ -5089,10 +5375,7 @@ function AforoParadasPanel({ st, unit, trip, route, onReset }) {
       <div className="card">
         <StopRequestsQueue st={st} unit={unit} trip={trip} route={route} />
         <div className="row wrap" style={{ marginTop: "12px" }}>
-          <button type="button" className="btn sm" disabled={!trip || !aboard} onClick={() => confirmarDescensoPorParada(unit.id, null, 1)}>
-            Descenso manual / NFC (-1)
-          </button>
-          <button type="button" className="btn sm" disabled={!trip || !aboard} onClick={onReset}>
+          <button type="button" className="btn exit-btn-lg" disabled={!trip || !aboard} onClick={onReset}>
             Finalizar ciclo / Reiniciar a 0
           </button>
         </div>
@@ -5514,7 +5797,7 @@ function AdminUsers() {
     <div className="card-h"><h2>Usuarios · {st.users.length}</h2>
       <label className="field">Buscar usuario<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
     </div>
-    <div className="tbl-wrap"><table><thead><tr><th>Persona</th><th>Cédula / carnet</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acción local</th></tr></thead>
+    <div className="tbl-wrap"><table><thead><tr><th>Persona</th><th>Cédula</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acción local</th></tr></thead>
       <tbody>{users.map(user => {
         const pad = padronFind(st,user.cedula);
         const inactive = user.inactivo || (st.padron.length > 0 && !pad?.activo);

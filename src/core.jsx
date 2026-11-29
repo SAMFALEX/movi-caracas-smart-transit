@@ -10,6 +10,7 @@ const {
 } = React;
 const IS_APP = !!window.MOVI_APP; // true dentro del APK de la tablet
 const UNIT_DEFAULT = {
+  gps: 'off',
   id: 'UNC-01',
   placa: '',
   chofer: '',
@@ -384,7 +385,6 @@ function seed() {
     nombres: 'Andrea',
     apellidos: 'Salas Pérez',
     cedula: '28456123',
-    carnet: 'UNC-2023-0412',
     rol: 'estudiante',
     carrera: 'Ingeniería en Inteligencia Artificial',
     semestre: '5'
@@ -392,7 +392,6 @@ function seed() {
     nombres: 'Luis',
     apellidos: 'Gómez Rivas',
     cedula: '29871002',
-    carnet: 'UNC-2024-0088',
     rol: 'estudiante',
     carrera: 'Ingeniería en Inteligencia Artificial',
     semestre: '3'
@@ -400,7 +399,6 @@ function seed() {
     nombres: 'Valentina',
     apellidos: 'Ortega',
     cedula: '30112540',
-    carnet: 'UNC-2025-0150',
     rol: 'estudiante',
     carrera: 'Biología (ejemplo)',
     semestre: '1'
@@ -711,7 +709,6 @@ function registerUser(data) {
     nombres: pad && pad.nombres || data.nombres.trim(),
     apellidos: pad && pad.apellidos || data.apellidos.trim(),
     cedula: ced,
-    carnet: pad && pad.carnet || data.carnet || '',
     rol: pad && pad.rol || data.rol || 'estudiante',
     carrera: pad && pad.carrera || data.carrera || '',
     semestre: pad && pad.semestre || data.semestre || '',
@@ -835,7 +832,6 @@ function validateScan(text, {
     nombre: fullName(u),
     rol: u.rol,
     carrera: u.carrera || '',
-    carnet: u.carnet || '',
     semestre: u.semestre || '',
     fuente: pad ? 'padron' : local ? 'registro' : 'qr-piloto'
   };
@@ -1205,6 +1201,11 @@ function simAt(dist) {
     heading: (hd + 360) % 360
   };
 }
+
+function clearLive() {
+  setState(s => s.live ? { ...s, live: null } : s);
+}
+
 function pushLive(live) {
   setState(s => {
     const tr = s.trail.slice(-79);
@@ -1328,7 +1329,7 @@ function importTabletSetup(data) {
     placa: String(data.unit.placa || ''),
     modelo: String(data.unit.modelo || 'Unidad UNC'),
     capacidad: Math.max(1, Math.min(120, Number(data.unit.capacidad) || 32)),
-    gps: 'sim'
+    gps: 'off'
   };
   setState(s => ({
     ...s,
@@ -1376,14 +1377,37 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function computeOccupancyMetrics(onb, cap) {
+  const C = Math.max(0, Number(cap) || 0);
+  const P = Math.max(0, Number(onb) || 0);
+  const asientosOcupados = Math.min(P, C);
+  const puestosDisponibles = Math.max(0, C - P);
+  const usuariosParados = Math.max(0, P - C);
+  const unidadLlena = C > 0 && P >= C;
+  return { P, C, asientosOcupados, puestosDisponibles, usuariosParados, unidadLlena };
+}
+
 function publicOccupancyInfo(onb, cap) {
-  const c = Math.max(0, Number(cap) || 0);
-  const o = Math.min(c, Math.max(0, Number(onb) || 0));
-  const free = Math.max(0, c - o);
-  const pct = c ? (o / c) * 100 : 0;
-  const lvl = (c > 0 && o >= c) || pct >= 88 ? 2 : pct >= 60 ? 1 : 0;
-  const label = lvl === 2 ? "Unidad Llena" : lvl === 1 ? "Aforo Medio" : "Aforo Bajo (Asientos libres)";
-  return { onb: o, cap: c, free, pct, lvl, label };
+  const m = computeOccupancyMetrics(onb, cap);
+  const pct = m.C ? (m.P / m.C) * 100 : 0;
+  const lvl = m.unidadLlena || pct >= 88 ? 2 : pct >= 60 ? 1 : 0;
+  const label = m.usuariosParados > 0
+    ? `Unidad llena · ${m.usuariosParados} usuario${m.usuariosParados === 1 ? '' : 's'} parado${m.usuariosParados === 1 ? '' : 's'}`
+    : m.unidadLlena ? "Unidad llena · 0 puestos disponibles"
+    : lvl === 1 ? "Aforo medio"
+    : "Aforo bajo (Asientos libres)";
+  return {
+    onb: m.P,
+    cap: m.C,
+    free: m.puestosDisponibles,
+    asientosOcupados: m.asientosOcupados,
+    puestosDisponibles: m.puestosDisponibles,
+    usuariosParados: m.usuariosParados,
+    unidadLlena: m.unidadLlena,
+    pct,
+    lvl,
+    label
+  };
 }
 
 function activePassengerTripsForUnit(st, unitId) {
@@ -1418,6 +1442,51 @@ function solicitarParadaViaje({ viajeId, unidadId, paradaDestinoId, paradaNombre
   return updated;
 }
 
+
+function addBajadaWithUndo(n = 1) {
+  const st = getState(), d = currentDriver(st), t = d && st.tripsByUnit[d.unidad];
+  if (!t) return 0;
+  const avail = onBoardCount(st);
+  const count = Math.min(avail, Math.max(0, Math.floor(Number(n) || 0)));
+  if (!count) return 0;
+  addBajada(count);
+  setState(s => ({
+    ...s,
+    lastExitUndo: { unidad: d.unidad, tripId: t.id, count, ts: Date.now() }
+  }));
+  return count;
+}
+
+function undoLastBajada() {
+  const st = getState(), u = st.lastExitUndo, d = currentDriver(st);
+  if (!u || !d || u.unidad !== d.unidad) return false;
+  if (Date.now() - u.ts > 5500) {
+    setState(s => ({ ...s, lastExitUndo: null }));
+    return false;
+  }
+  const t = st.tripsByUnit[d.unidad];
+  if (!t || t.id !== u.tripId) return false;
+  const nextBajadas = Math.max(0, (t.bajadas || 0) - u.count);
+  const updated = { ...t, bajadas: nextBajadas, salidas: (t.salidas || []).slice(0, -1) };
+  setState(s => ({
+    ...s,
+    trip: updated,
+    tripsByUnit: { ...s.tripsByUnit, [d.unidad]: updated },
+    lastExitUndo: null
+  }));
+  return true;
+}
+
+function clearStopRequestsForStop(unidadId, tripId, stopId) {
+  if (!stopId) return;
+  setState(s => ({
+    ...s,
+    stopRequests: (s.stopRequests || []).filter(
+      q => !(q.unidad === unidadId && (!tripId || q.tripId === tripId) && q.stopId === stopId)
+    )
+  }));
+}
+
 function confirmarDescensoPorParada(unidadId, paradaDestinoId = null, cantidad = null) {
   const st = getState();
   const active = activePassengerTripsForUnit(st, unidadId);
@@ -1436,6 +1505,17 @@ function confirmarDescensoPorParada(unidadId, paradaDestinoId = null, cantidad =
       )
     }));
     addBajada(ids.size);
+    if (paradaDestinoId) {
+      const tripId = st.tripsByUnit[unidadId]?.id || null;
+      clearStopRequestsForStop(unidadId, tripId, paradaDestinoId);
+    }
+  } else if (paradaDestinoId) {
+    const tripId = st.tripsByUnit[unidadId]?.id || null;
+    const reqs = (st.stopRequests || []).filter(q => q.unidad === unidadId && (!tripId || q.tripId === tripId) && q.stopId === paradaDestinoId);
+    const n = Math.min(onBoardCount(st), reqs.length);
+    if (n > 0) addBajada(n);
+    clearStopRequestsForStop(unidadId, tripId, paradaDestinoId);
+    return n;
   } else if (!paradaDestinoId && onBoardCount(st) > 0) {
     addBajada(cantidad || 1);
     return cantidad || 1;

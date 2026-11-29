@@ -2,102 +2,49 @@
 const TAB_ID = uid();
 // Motor de posición activo mientras está montada la consola del conductor.
 function PositionEngine() {
-  const mode = useStore(s => s.unit.gps || 'sim');
+  const mode = useStore(s => s.unit.gps || 'off');
   const active = useStore(s => s.trip?.id);
   const unitId = useStore(s => s.unit.id);
   useEffect(() => {
-    if (!active) return;
+    if (mode !== 'gps' || !active) {
+      clearLive();
+      return;
+    }
     let disposed = false;
-    let watch = null,
-      timer = null,
-      dist = 0,
-      stopUntil = 0;
-    const others = () => {
-      const l = getState().live;
-      return l && l.tab !== TAB_ID && Date.now() - l.ts < 6000;
-    };
-    const runSim = () => {
-      if (disposed || timer !== null) return;
-      const l = getState().live;
-      if (l && l.src === 'sim' && typeof l.dist === 'number') dist = l.dist;
-      timer = setInterval(() => {
-        if (disposed || others()) return;
-        const now = Date.now();
-        let v = 0;
-        if (now > stopUntil) {
-          v = 6 + Math.random() * 2.5;
-          dist += v * 2;
-          const p = simAt(dist);
-          if (Math.random() < .025) stopUntil = now + 8000 + Math.random() * 8000; // parada breve
-          pushLive({
-            lat: p.lat,
-            lon: p.lon,
-            heading: p.heading,
-            speed: v,
-            acc: 8,
-            ts: now,
-            src: 'sim',
-            dist,
-            tab: TAB_ID
-          });
-        } else {
-          const p = simAt(dist);
-          pushLive({
-            lat: p.lat,
-            lon: p.lon,
-            heading: p.heading,
-            speed: 0,
-            acc: 8,
-            ts: now,
-            src: 'sim',
-            dist,
-            tab: TAB_ID
-          });
-        }
-      }, 2000);
-    };
-    const runGps = () => {
-      if (!navigator.geolocation) {
-        toast('Este dispositivo no ofrece GPS: se usa la posición simulada.', 'bad');
-        setState(s => ({
-          ...s,
-          unit: {
-            ...s.unit,
-            gps: 'sim'
-          }
-        }));
-        return;
-      }
-      watch = navigator.geolocation.watchPosition(p => {
-        if (disposed || watch === null) return;
-        const c = p.coords;
-        pushLive({
-          lat: c.latitude,
-          lon: c.longitude,
-          heading: c.heading,
-          speed: c.speed,
-          acc: c.accuracy,
-          ts: Date.now(),
-          src: 'gps',
-          tab: TAB_ID
-        });
-      }, e => {
-        if (disposed || watch === null) return;
-        if (mode === 'gps' || IS_APP) toast('GPS no disponible (' + (e.code === 1 ? 'permiso denegado' : e.code === 2 ? 'sin señal' : 'tiempo agotado') + '). Se usa la posición simulada.', 'bad');
-        if (watch != null) navigator.geolocation.clearWatch(watch);
-        watch = null;
-        runSim();
-      }, {
-        enableHighAccuracy: true,
-        maximumAge: 2000,
-        timeout: 20000
+    let watch = null;
+    if (!navigator.geolocation) {
+      toast('Este dispositivo no ofrece GPS para transmitir la ubicación de la unidad.', 'bad');
+      setUnitGps('off');
+      clearLive();
+      return;
+    }
+    watch = navigator.geolocation.watchPosition(p => {
+      if (disposed || watch === null) return;
+      const c = p.coords;
+      pushLive({
+        lat: c.latitude,
+        lon: c.longitude,
+        heading: c.heading,
+        speed: c.speed,
+        speedKmh: c.speed != null ? c.speed * 3.6 : 0,
+        acc: c.accuracy,
+        ts: Date.now(),
+        src: 'gps',
+        tab: TAB_ID
       });
-    };
-    if (mode === 'gps' || mode === 'auto' && IS_APP) runGps();else runSim();
+    }, e => {
+      if (disposed || watch === null) return;
+      toast('Señal GPS perdida o denegada (' + (e.code === 1 ? 'permiso denegado' : e.code === 2 ? 'sin señal' : 'tiempo agotado') + '). Unidad oculta del mapa.', 'bad');
+      clearLive();
+    }, {
+      enableHighAccuracy: true,
+      maximumAge: 2000,
+      timeout: 15000
+    });
     return () => {
       disposed = true;
       if (watch != null) navigator.geolocation.clearWatch(watch);
-      clearInterval(timer);
+      clearLive();
     };
   }, [mode, active, unitId]);
   return null;
@@ -250,10 +197,22 @@ function UnitApp() {
     setScanQueue(q=>[...q,r]);
     beep(r.resultado === 'ok' ? 'ok' : 'warn');
   };
-  return <div className="col driver-console">{trip && <><PositionEngine /><TelemetrySender /></>}<RelaySettings /><div className="hero-card driver-hero"><Ridge /><div className="row wrap"><div className="grow"><span className="eyebrow">Conductor · {d.nombre}</span><h1>{unit.id} · {unit.modelo}</h1><span className="chip glass">{unit.placa || 'Placa por cargar'}</span></div><button type="button" className="btn onhero" onClick={() => setInternalDriver(d.id)}>Acceso interno</button><button className="btn onhero" onClick={logoutDriver}>Cerrar sesión</button></div></div><div className="row wrap driver-controls"><select aria-label="Ruta del recorrido" disabled={!!trip} value={trip?.routeId || routeId} onChange={e => R(e.target.value)}><option value="">Prueba sin ruta asignada</option>{routes.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select>{trip ? <button className="btn" onClick={endTrip}>Finalizar ruta</button> : <button className="btn primary" onClick={() => {
+  return <div className="col driver-console"><PositionEngine />{trip && st.unit.gps === 'gps' && <TelemetrySender />}<RelaySettings /><div className="hero-card driver-hero"><Ridge /><div className="row wrap"><div className="grow"><span className="eyebrow">Conductor · {d.nombre}</span><h1>{unit.id} · {unit.modelo}</h1><span className="chip glass">{unit.placa || 'Placa por cargar'}</span></div><button type="button" className="btn onhero" onClick={() => setInternalDriver(d.id)}>Acceso interno</button><button className="btn onhero" onClick={logoutDriver}>Cerrar sesión</button></div></div><div className="row wrap driver-controls"><select aria-label="Ruta del recorrido" disabled={!!trip} value={trip?.routeId || routeId} onChange={e => R(e.target.value)}><option value="">Prueba sin ruta asignada</option>{routes.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select>{trip ? <button className="btn" onClick={endTrip}>Finalizar ruta</button> : <button className="btn primary" onClick={() => {
         const r = startTrip(routeId || null);
         if (!r.ok) toast(r.msg, 'bad');
-      }}>Iniciar ruta</button>}<button className="btn driver-advance" disabled={!route||!nextRouteStop(route,trip,st)} onClick={advanceDriverStop}><Ic n="ChevronsRight"/>Siguiente parada</button><span className="chip mute">{trip ? trip.routeName : 'Sin recorrido activo'}</span><LiveStatus live={st.live} /></div><HidReader onRead={scan} />{result&&<div className={'driver-scan-flash '+(result.resultado==='ok'?'approved':'rejected')} role="status" aria-live="polite" aria-atomic="true"><span className="scan-flash-icon"><Ic n={result.resultado==='ok'?'CheckCircle2':'AlertTriangle'} s={36}/></span><div><span className="scan-flash-state">{RESULT_INFO[result.resultado]?.t||'Lectura recibida'}</span><strong>{result.nombre||result.motivo||'No se pudo identificar el pase'}</strong></div></div>}<div className="tabs driver-tabs">{[['mapa', 'Mapa en vivo'], ['ingresos', 'Ingresos'], ['rutas', 'Mis rutas'], ['aforo','Aforo y Paradas']].map(([k, l]) => <button className="tab" key={k} aria-selected={tab === k} onClick={() => T(k)}>{l}</button>)}</div>{tab === 'aforo' && <AforoParadasPanel st={st} unit={unit} trip={trip} route={route} onReset={() => setResetTrip(trip.id)} />}{tab === 'mapa' && <><div className="card driver-map"><div className="card-h"><h2>Ubicación de mi tablet / bus</h2><div className="row wrap"><button className="btn sm" onClick={() => setUnitGps('gps')}>Usar GPS de la tablet</button><button className="btn sm" onClick={() => setUnitGps('sim')}>Simular posición</button></div></div><MapView height={460} live={st.live} trail={st.trail} unitId={unit.id} follow route={publicRoute(previewRoute, route ? trip : null, st)} /><RouteLegend /><CabinStops route={previewRoute} trip={route ? trip : null} st={st} /><p className="xs muted">{st.live?.src === 'gps' ? 'Posición real reportada por la tablet.' : 'Posición SIMULADA en el campus; no representa un viaje real.'} El trazo de ruta es orientativo sobre vías OSM; las conexiones punteadas requieren validar el acceso.</p></div><aside className="card driver-next"><CabinOccupancy st={st} unit={unit} trip={trip} onReset={() => setResetTrip(trip.id)} /><StopRequestsQueue st={st} unit={unit} trip={trip} route={route} /></aside></>}{tab === 'rutas' && <section className="driver-routes"><DriverRoutes routes={routes} /></section>} {tab === 'ingresos' && <div className="card driver-history"><div className="card-h"><h2>Ingresos de {unit.id}</h2><label><input type="checkbox" checked={all} onChange={e => A(e.target.checked)} /> Incluir recorridos anteriores</label></div><p>{rows.filter(b => b.resultado === 'ok').length} abordajes válidos · {rows.filter(b => b.resultado === 'duplicado').length} lecturas repetidas</p><div className="tbl-wrap"><table><thead><tr>{['Fecha / hora', 'Persona', 'Cédula', 'Perfil', 'Carnet / carrera', 'Resultado'].map(l => <th key={l}>{l}</th>)}</tr></thead><tbody>{rows.slice().reverse().map(b => <tr key={b.id}><td>{fdate(b.ts)}</td><td>{b.nombre || 'No identificado'}</td><td>{b.cedula || '—'}</td><td>{ROLES[b.rol]?.label || '—'}</td><td>{b.carnet} {b.carrera}</td><td><ResultChip r={b.resultado} /></td></tr>)}</tbody></table></div>{!rows.length && <p className="empty">Sin lecturas en este recorrido.</p>}</div>}{internalDriver === d.id && <InternalAdminAccess driverId={d.id} unitId={unit.id} onClose={() => {
+      }}>Iniciar ruta</button>}<button className="btn driver-advance" disabled={!route||!nextRouteStop(route,trip,st)} onClick={advanceDriverStop}><Ic n="ChevronsRight"/>Siguiente parada</button><span className="chip mute">{trip ? trip.routeName : 'Sin recorrido activo'}</span><LiveStatus live={st.live} /></div><HidReader onRead={scan} />{result&&<div className={'driver-scan-flash '+(result.resultado==='ok'?'approved':'rejected')} role="status" aria-live="polite" aria-atomic="true"><span className="scan-flash-icon"><Ic n={result.resultado==='ok'?'CheckCircle2':'AlertTriangle'} s={36}/></span><div><span className="scan-flash-state">{RESULT_INFO[result.resultado]?.t||'Lectura recibida'}</span><strong>{result.nombre||result.motivo||'No se pudo identificar el pase'}</strong></div></div>}<div className="tabs driver-tabs">{[['mapa', 'Mapa en vivo'], ['ingresos', 'Ingresos'], ['rutas', 'Mis rutas'], ['aforo','Aforo y Paradas']].map(([k, l]) => <button className="tab" key={k} aria-selected={tab === k} onClick={() => T(k)}>{l}</button>)}</div>{tab === 'aforo' && <AforoParadasPanel st={st} unit={unit} trip={trip} route={route} onReset={() => setResetTrip(trip.id)} />}{tab === 'mapa' && <><div className="card driver-map"><div className="card-h"><h2>Ubicación de mi tablet / bus</h2><div className="row wrap">
+  <span className={'chip ' + (unit.gps === 'gps' ? 'ok' : 'mute')} role="status">
+    <span className="dot" />{unit.gps === 'gps' ? 'GPS Activo' : 'GPS Inactivo'}
+  </span>
+  <button
+    type="button"
+    className={'btn gps-toggle-btn ' + (unit.gps === 'gps' ? '' : 'primary')}
+    onClick={() => setUnitGps(unit.gps === 'gps' ? 'off' : 'gps')}
+  >
+    <Ic n={unit.gps === 'gps' ? 'NavigationOff' : 'Navigation'} s={18} />
+    {unit.gps === 'gps' ? 'Desactivar GPS de la unidad' : 'Activar GPS de la unidad'}
+  </button>
+</div></div><MapView height={460} live={st.live} trail={st.trail} unitId={unit.id} follow route={publicRoute(previewRoute, route ? trip : null, st)} /><RouteLegend /><CabinStops route={previewRoute} trip={route ? trip : null} st={st} /><p className="xs muted">{unit.gps === 'gps' && st.live?.src === 'gps' ? 'GPS Activo: ubicación real reportada por la tablet.' : 'GPS Inactivo: la unidad no se muestra en el mapa hasta activar el GPS.'} El trazo de ruta es orientativo sobre vías OSM; las conexiones punteadas requieren validar el acceso.</p></div><aside className="card driver-next"><CabinOccupancy st={st} unit={unit} trip={trip} onReset={() => setResetTrip(trip.id)} /><StopRequestsQueue st={st} unit={unit} trip={trip} route={route} /></aside></>}{tab === 'rutas' && <section className="driver-routes"><DriverRoutes routes={routes} /></section>} {tab === 'ingresos' && <div className="card driver-history"><div className="card-h"><h2>Ingresos de {unit.id}</h2><label><input type="checkbox" checked={all} onChange={e => A(e.target.checked)} /> Incluir recorridos anteriores</label></div><p>{rows.filter(b => b.resultado === 'ok').length} abordajes válidos · {rows.filter(b => b.resultado === 'duplicado').length} lecturas repetidas</p><div className="tbl-wrap"><table><thead><tr>{['Fecha / hora', 'Persona', 'Cédula', 'Perfil', 'Carrera', 'Resultado'].map(l => <th key={l}>{l}</th>)}</tr></thead><tbody>{rows.slice().reverse().map(b => <tr key={b.id}><td>{fdate(b.ts)}</td><td>{b.nombre || 'No identificado'}</td><td>{b.cedula || '—'}</td><td>{ROLES[b.rol]?.label || '—'}</td><td>{b.carrera || '—'}</td><td><ResultChip r={b.resultado} /></td></tr>)}</tbody></table></div>{!rows.length && <p className="empty">Sin lecturas en este recorrido.</p>}</div>}{internalDriver === d.id && <InternalAdminAccess driverId={d.id} unitId={unit.id} onClose={() => {
     setInternalDriver(null);
   }} />}{resetTrip && <Modal title="Reiniciar aforo a 0" onClose={() => setResetTrip(null)}><p>Se corrige el total a bordo y se conserva el historial de subidas y bajadas.</p><div className="row wrap"><button className="btn" onClick={() => setResetTrip(null)}>Cancelar</button><button className="btn primary" onClick={() => { resetCabinOccupancy(resetTrip); setResetTrip(null); }}>Confirmar reinicio</button></div></Modal>}<div className="note driver-note"><Ic n="Info" /><span>Los ingresos se guardan en esta tablet. El lector permanece activo en el mapa mientras la app está abierta; no opera con la pantalla bloqueada.</span></div></div>;
 }
@@ -452,7 +411,9 @@ function PublicFleet({
     lr = st.routes.find(r => r.id === lt?.routeId),
     preview = lr || st.routes.find(r => r.unidad === st.unit.id && r.builtin),
     hasRemote = state === 'servidor' && remote.length > 0,
-    units = hasRemote ? remote : st.live ? [{
+    units = hasRemote
+      ? remote.filter(u => u.live && u.live.src === 'gps' && Date.now() - u.live.ts < 30000)
+      : (st.unit.gps === 'gps' && st.live && st.live.src === 'gps' && Date.now() - st.live.ts < 30000) ? [{
       id: st.unit.id,
       live: st.live,
       trail: st.trail,
@@ -489,9 +450,10 @@ function PublicFleet({
       </p>}
       <MapView height={440} compact live={bus?.live || null} trail={bus?.trail || []}
         unitId={bus?.id} follow={!!bus} route={mapRoute} />
+      {fresh && bus?.occupancy && <Seats onb={bus.occupancy.aboard} cap={bus.occupancy.capacity} />}
       <RouteLegend />
-      {bus?.route?.stops && <details>
-        <summary>Solicitar parada opcional</summary>
+      {bus?.route?.stops && <details open>
+        <summary>Pedir parada / Seleccionar bajada</summary>
         <OptionalStopRequest key={bus.id + bus.route.tripId} user={user}
           bus={{...bus, route: mapRoute}} remote={hasRemote} onUpdate={() => refresh.current()} />
       </details>}
@@ -516,7 +478,7 @@ function OptionalStopRequest({
     [busy, B] = useState(false),
     [msg, M] = useState('');
   const route = bus.route,
-    stops = routeStops(route).filter(p => p.opcional && p.index >= route.nextStop),
+    stops = routeStops(route).filter(p => p.index >= (route.nextStop || 0)),
     stale = Date.now() - bus.live.ts >= 30000;
   const submit = async stopId => {
     if (busy) return;
@@ -524,7 +486,7 @@ function OptionalStopRequest({
     M('');
     try {
       if (!remote) {
-        const r = requestOptionalStop(route.id, stopId, user.id, route.tripId);
+        const r = requestPassengerStop(route.id, stopId, user.id, route.tripId);
         M(r.msg);
         if (r.ok) P(stopId || '');
         return;
@@ -568,7 +530,7 @@ function OptionalStopRequest({
       B(false);
     }
   };
-  return <section className="stop-request"><h3>¿En qué parada opcional te quedas?</h3><p className="xs muted">Residencia, Biblioteca Marcel Roche y sede principal siempre se visitan. Una solicitud basta para incluir la parada en este recorrido.</p><label className="field">Mi destino opcional<select value={pick} onChange={e => P(e.target.value)} disabled={busy || stale}><option value="">Seleccionar parada</option>{stops.map(p => <option value={p.id} key={p.id}>{p.orden}. {p.nombre}</option>)}</select></label><div className="row wrap"><button className="btn primary" disabled={!pick || busy || stale} onClick={() => submit(pick)}>Solicitar parada</button><button className="btn" disabled={busy || stale} onClick={() => submit(null)}>Cancelar solicitud</button></div>{stale && <p className="small">La unidad no está transmitiendo. Espera una posición reciente.</p>}{msg && <p role="status">{msg}</p>}</section>;
+  return <section className="stop-request"><h3>Pedir parada / Seleccionar bajada</h3><p className="xs muted">Residencia, Biblioteca Marcel Roche y sede principal siempre se visitan. Una solicitud basta para incluir la parada en este recorrido.</p><label className="field">Mi destino opcional<select value={pick} onChange={e => P(e.target.value)} disabled={busy || stale}><option value="">Seleccionar parada</option>{stops.map(p => <option value={p.id} key={p.id}>{p.orden}. {p.nombre}{route.stopCounts?.[p.id] ? ' (' + route.stopCounts[p.id] + ' bajadas)' : ''}</option>)}</select></label><div className="row wrap"><button className="btn primary" disabled={!pick || busy || stale} onClick={() => submit(pick)}>Solicitar parada</button><button className="btn" disabled={busy || stale} onClick={() => submit(null)}>Cancelar solicitud</button></div>{stale && <p className="small">La unidad no está transmitiendo. Espera una posición reciente.</p>}{msg && <p role="status">{msg}</p>}</section>;
 }
 function FleetAdmin() {
   const st = useStore(s => s),
@@ -618,17 +580,16 @@ function CabinStops({route, trip, st}) {
   </section>;
 }
 function StopRequestsQueue({ st, unit, trip, route }) {
-  const activeTrips = activePassengerTripsForUnit(st, unit.id);
-  const requested = activeTrips.filter(v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA);
   const stops = route ? routeStops(route) : [];
   const orderMap = new Map(stops.map((s, idx) => [s.id, idx]));
   const groupedMap = new Map();
-  for (const t of requested) {
-    const k = t.parada_destino_id || "proxima";
+
+  const addEntry = (id, nombre, prioritario = false) => {
+    const k = id || "proxima";
     if (!groupedMap.has(k)) {
       groupedMap.set(k, {
         id: k,
-        nombre: t.parada_destino_nombre || stops.find(s => s.id === k)?.nombre || "Próxima parada",
+        nombre: nombre || stops.find(s => s.id === k)?.nombre || "Próxima parada",
         count: 0,
         prioritario: false,
         order: orderMap.has(k) ? orderMap.get(k) : 999
@@ -636,13 +597,30 @@ function StopRequestsQueue({ st, unit, trip, route }) {
     }
     const g = groupedMap.get(k);
     g.count += 1;
-    if (PRIORITY_PROFILES.has(t.perfil_tarifario)) g.prioritario = true;
+    if (prioritario) g.prioritario = true;
+  };
+
+  for (const t of activePassengerTripsForUnit(st, unit.id)) {
+    if (t.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA) {
+      addEntry(t.parada_destino_id, t.parada_destino_nombre, PRIORITY_PROFILES.has(t.perfil_tarifario));
+    }
   }
+  const activeTripId = trip?.id;
+  for (const q of (st.stopRequests || [])) {
+    if (q.unidad === unit.id && (!activeTripId || q.tripId === activeTripId) && q.stopId) {
+      // Avoid double-counting if already counted via activePassengerTrips
+      const alreadyInTx = activePassengerTripsForUnit(st, unit.id).some(
+        v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA && v.pasajero_id === q.userId && v.parada_destino_id === q.stopId
+      );
+      if (!alreadyInTx) addEntry(q.stopId, q.stopName, false);
+    }
+  }
+
   const queue = Array.from(groupedMap.values()).sort((a, b) => a.order - b.order);
 
   return (
     <section className="cabin-occupancy" aria-label="Paradas solicitadas">
-      <h3>Cola de Paradas Solicitadas</h3>
+      <h3>Paradas con bajadas acumuladas</h3>
       {!queue.length ? (
         <p className="xs muted">Sin solicitudes de parada activas.</p>
       ) : (
@@ -651,18 +629,21 @@ function StopRequestsQueue({ st, unit, trip, route }) {
             <li key={q.id} className="card" style={{ padding: "10px 12px" }}>
               <div className="row wrap">
                 <div className="grow">
-                  <strong className="small">Solicitud de parada en {q.nombre}</strong>
+                  <strong className="small">{q.nombre}: {q.count} solicitan bajar</strong>
                   <div className="xs muted">
-                    {q.count} pasajero(s) por bajar{q.prioritario ? " · Incluye cupo prioritario" : ""}
+                    {q.prioritario ? "Incluye cupo prioritario · " : ""}1 toque descuenta {q.count} y reinicia parada
                   </div>
                 </div>
                 <button
                   type="button"
-                  className="btn sm primary"
+                  className="btn primary exit-btn-lg"
                   disabled={!trip}
-                  onClick={() => confirmarDescensoPorParada(unit.id, q.id === "proxima" ? null : q.id)}
+                  onClick={() => {
+                    confirmarDescensoPorParada(unit.id, q.id === "proxima" ? null : q.id);
+                    toast("Confirmadas " + q.count + " bajadas en " + q.nombre);
+                  }}
                 >
-                  Confirmar Descenso (-{q.count})
+                  Confirmar (-{q.count})
                 </button>
               </div>
             </li>
@@ -670,6 +651,52 @@ function StopRequestsQueue({ st, unit, trip, route }) {
         </ul>
       )}
     </section>
+  );
+}
+
+function DriverExitPad({ trip, aboard }) {
+  const undoInfo = useStore(s => s.lastExitUndo);
+  const now = useNow(500);
+  const canUndo = Boolean(undoInfo && trip && undoInfo.tripId === trip.id && (now - undoInfo.ts) <= 5000);
+  return (
+    <div className="driver-exit-pad col" style={{ gap: "10px", marginTop: "10px" }}>
+      <div className="row wrap" style={{ gap: "8px" }}>
+        <button
+          type="button"
+          className="btn primary exit-btn-lg grow"
+          disabled={!trip || !aboard}
+          onClick={() => addBajadaWithUndo(1)}
+        >
+          -1 Bajada
+        </button>
+        {canUndo && (
+          <button
+            type="button"
+            className="btn exit-btn-lg"
+            style={{ background: "#FFF3CD", borderColor: "#D49A3C", color: "#5C3D0B" }}
+            onClick={() => {
+              if (undoLastBajada()) toast("Última bajada deshecha.");
+            }}
+          >
+            Deshacer (-{undoInfo.count})
+          </button>
+        )}
+      </div>
+      <div className="keypad-1-9" role="group" aria-label="Bajada rápida de 1 a 9 pasajeros">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
+          <button
+            key={n}
+            type="button"
+            className="btn exit-btn-lg"
+            disabled={!trip || !aboard}
+            onClick={() => addBajadaWithUndo(n)}
+            aria-label={"Registrar " + n + " bajadas"}
+          >
+            -{n}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -681,19 +708,20 @@ function CabinOccupancy({ st, unit, trip, onReset }) {
   const prio = priorityOccupiedCount(st, unit.id);
   return (
     <section className="cabin-occupancy">
-      <h2>Aforo y Paradas</h2>
+      <h2>Aforo y Salidas</h2>
       <div className="cabin-count">
-        <strong>{info.onb}</strong><span> / {info.cap} ocupados · Disponibles: {info.free}</span>
+        <strong>{info.asientosOcupados}</strong><span> / {info.cap} asientos · Libres: {info.puestosDisponibles}</span>
       </div>
       <span className={"chip " + (info.lvl === 2 ? "bad" : info.lvl === 1 ? "warn" : "ok")}>{info.label}</span>
       <Seats onb={aboard} cap={unit.capacidad} />
       <dl className="cabin-totals">
         <div><dt>Subidas hoy</dt><dd>{up.reduce((sum, count) => sum + count, 0)}</dd></div>
         <div><dt>Bajadas hoy</dt><dd>{down.reduce((sum, count) => sum + count, 0)}</dd></div>
+        <div><dt>Parados</dt><dd>{info.usuariosParados}</dd></div>
         <div><dt>Prioritarios</dt><dd>{prio}</dd></div>
       </dl>
+      <DriverExitPad trip={trip} aboard={aboard} />
       <div className="row wrap cabin-actions">
-        <button className="btn sm" disabled={!trip || !aboard} onClick={() => confirmarDescensoPorParada(unit.id, null, 1)}>Confirmar descenso (-1)</button>
         <button className="btn sm" disabled={!trip || !aboard} onClick={onReset}>Reiniciar aforo a 0</button>
       </div>
     </section>
@@ -713,17 +741,16 @@ function AforoParadasPanel({ st, unit, trip, route, onReset }) {
     <section className="col" aria-label="Aforo y Paradas">
       <div className="card">
         <div className="card-h">
-          <h2>Aforo Transaccional en Vivo · {unit.id}</h2>
+          <h2>Aforo en Vivo · {unit.id}</h2>
           <span className={"chip " + (info.lvl === 2 ? "bad" : info.lvl === 1 ? "warn" : "ok")}>{info.label}</span>
         </div>
         <p className="small">
-          <strong>Ocupados: {info.onb} / {info.cap}</strong> | <strong>Disponibles: {info.free}</strong> · Cupos prioritarios ocupados: <strong>{prio}</strong>
+          <strong>Asientos ocupados: {info.asientosOcupados} / {info.cap}</strong> | <strong>Disponibles: {info.puestosDisponibles}</strong> ·{" "}
+          <strong>Parados: {info.usuariosParados}</strong> · Prioritarios: <strong>{prio}</strong>
         </p>
         <Seats onb={aboard} cap={unit.capacidad} />
-        <p className="xs muted">
-          Conteo determinístico sin cámaras 3D: +1 al validar QR/NFC · -1 al confirmar detención GPS (&le; 35 m y &le; 3 km/h por 4 s) o toque manual del conductor.
-        </p>
-        <div className="row wrap" style={{ marginTop: "8px" }}>
+        <DriverExitPad trip={trip} aboard={aboard} />
+        <div className="row wrap" style={{ marginTop: "12px" }}>
           <label className="small">
             Puestos de {unit.id} (16–40):{" "}
             <input
@@ -761,10 +788,7 @@ function AforoParadasPanel({ st, unit, trip, route, onReset }) {
       <div className="card">
         <StopRequestsQueue st={st} unit={unit} trip={trip} route={route} />
         <div className="row wrap" style={{ marginTop: "12px" }}>
-          <button type="button" className="btn sm" disabled={!trip || !aboard} onClick={() => confirmarDescensoPorParada(unit.id, null, 1)}>
-            Descenso manual / NFC (-1)
-          </button>
-          <button type="button" className="btn sm" disabled={!trip || !aboard} onClick={onReset}>
+          <button type="button" className="btn exit-btn-lg" disabled={!trip || !aboard} onClick={onReset}>
             Finalizar ciclo / Reiniciar a 0
           </button>
         </div>

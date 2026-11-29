@@ -11,7 +11,6 @@ function RegisterForm({
     nombres: '',
     apellidos: '',
     cedula: '',
-    carnet: '',
     rol: roles[0],
     carrera: '',
     semestre: '',
@@ -232,7 +231,7 @@ function PassCard({
       <p>Presenta el QR al subir al bus.</p>
       <dl>
         <div><dt>Nombre</dt><dd>{fullName(user)}</dd></div>
-        <div><dt>Cédula / ID UNC</dt><dd>{user.cedula}{user.carnet ? ' · ' + user.carnet : ''}</dd></div>
+        <div><dt>Cédula / ID UNC</dt><dd>{user.cedula}</dd></div>
         <div><dt>Estado de cuenta</dt><dd>{accountStatus}</dd></div>
       </dl>
     </section>
@@ -250,7 +249,7 @@ function PassCard({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  return <div className="col personal-pass"><div className="idcard"><Ridge /><div className="row wrap"><span className="id-eyebrow">Mi credencial de transporte UNC</span><RoleChip rol={user.rol} /></div><b className="id-name">{fullName(user)}</b><div className="id-meta mono">V-{user.cedula}{user.carnet ? ' · ' + user.carnet : ''}</div><div className="id-foot">{user.carrera || rol}</div></div>
+  return <div className="col personal-pass"><div className="idcard"><Ridge /><div className="row wrap"><span className="id-eyebrow">Mi credencial de transporte UNC</span><RoleChip rol={user.rol} /></div><b className="id-name">{fullName(user)}</b><div className="id-meta mono">V-{user.cedula}</div><div className="id-foot">{user.carrera || rol}</div></div>
  <div className="sheet"><div className="sheet-h"><h2>Mi QR personal</h2>{onLogout && <button className="btn sm" onClick={onLogout}>Cambiar de cuenta</button>}</div><QRSvg text={token} label={'Pase QR de ' + fullName(user)} /><p className="pass-instruction">Acerca este código al lector FRM-9300D al subir al transporte.</p><span className="chip brand">Pase individual · Reutilizable</span><div className="token mono"><span>ID DE CREDENCIAL</span>{credentialId(user)}</div><p className="xs muted">Este pase te identifica en cada recorrido. El registro de ingresos queda en la interfaz del conductor.</p><button className="btn primary" onClick={print}><Ic n="Download" s={18} />Descargar mi QR</button>{user.verificado && <span className="chip ok">Verificado en la base UNC</span>}</div></div>;
 }
 
@@ -263,6 +262,27 @@ function ActivePassengerTripCard({ user }) {
   const trip = trips[trips.length - 1] || null;
   const route = trip && st.routes.find(r => r.id === trip.ruta_id);
   const stops = route ? routeStops(route) : [];
+  const unit = trip ? (st.fleet.find(u => u.id === trip.unidad_id) || st.unit) : st.unit;
+  const activeTrip = trip ? st.tripsByUnit[trip.unidad_id] : null;
+  const unitAboard = activeTrip
+    ? Math.max(0, st.boardings.filter(b => b.resultado === 'ok' && b.unidad === trip.unidad_id && b.tripId === activeTrip.id).length - (activeTrip.bajadas || 0) - (activeTrip.ajusteAforo || 0))
+    : 0;
+  const reqCounts = useMemo(() => {
+    const counts = {};
+    if (!trip) return counts;
+    for (const q of (st.stopRequests || [])) {
+      if (q.unidad === trip.unidad_id && (!activeTrip || q.tripId === activeTrip.id) && q.stopId) {
+        counts[q.stopId] = (counts[q.stopId] || 0) + 1;
+      }
+    }
+    for (const v of (st.activePassengerTrips || [])) {
+      if (v.unidad_id === trip.unidad_id && v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA && v.parada_destino_id) {
+        counts[v.parada_destino_id] = Math.max(counts[v.parada_destino_id] || 0, 1);
+      }
+    }
+    return counts;
+  }, [st.stopRequests, st.activePassengerTrips, trip?.unidad_id, activeTrip?.id]);
+
   const [selectedStop, setSelectedStop] = useState("");
   useEffect(() => {
     const vStop = st.voiceNav?.destination?.stopId;
@@ -285,6 +305,8 @@ function ActivePassengerTripCard({ user }) {
   const destId = selectedStop || (stops[stops.length - 1]?.id || "parada-proxima");
   const destStop = stops.find(p => p.id === destId);
   const destName = destStop?.nombre || trip.parada_destino_nombre || "Próxima parada";
+  const countHere = reqCounts[destId] || 0;
+
   return (
     <section className="card" aria-label="Modo Viaje Activo">
       <div className="card-h">
@@ -294,29 +316,54 @@ function ActivePassengerTripCard({ user }) {
         </span>
       </div>
       <p className="small muted">{route ? route.nombre : "Recorrido activo"} · Validación: {trip.metodo_validacion}</p>
+      <Seats onb={unitAboard} cap={unit.capacidad} />
       {stops.length > 0 && (
-        <label className="field">
-          Parada de descenso
+        <label className="field" style={{ marginTop: "8px" }}>
+          Pedir parada / Seleccionar bajada (Ruta IVIC)
           <select value={destId} onChange={e => setSelectedStop(e.target.value)}>
-            {stops.map(p => <option key={p.id} value={p.id}>{p.orden}. {p.nombre}</option>)}
+            {stops.map(p => (
+              <option key={p.id} value={p.id}>
+                {p.orden}. {p.nombre}{reqCounts[p.id] ? ` (${reqCounts[p.id]} bajada${reqCounts[p.id] === 1 ? '' : 's'} solicitada${reqCounts[p.id] === 1 ? '' : 's'})` : ""}
+              </option>
+            ))}
           </select>
         </label>
       )}
       {trip.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA ? (
-        <p className="ok" role="status"><strong>Parada solicitada al conductor</strong> ({trip.parada_destino_nombre || destName})</p>
+        <div className="col" style={{ gap: "8px" }}>
+          <p className="ok" role="status">
+            <strong>Parada solicitada al conductor</strong> ({trip.parada_destino_nombre || destName}
+            {countHere > 0 ? ` · ${countHere} bajada${countHere === 1 ? '' : 's'} solicitada${countHere === 1 ? '' : 's'}` : ""})
+          </p>
+          <div className="row wrap">
+            {route && activeTrip && (
+              <button type="button" className="btn sm" onClick={() => requestPassengerStop(route.id, destId, user.id, activeTrip.id)}>
+                Cambiar a parada seleccionada
+              </button>
+            )}
+            {route && activeTrip && (
+              <button type="button" className="btn sm" onClick={() => requestPassengerStop(route.id, null, user.id, activeTrip.id)}>
+                Cancelar parada
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         <button
           type="button"
           className="btn primary"
           style={{ width: "100%", padding: "14px 16px", fontWeight: 700 }}
-          onClick={() => solicitarParadaViaje({
-            viajeId: trip.id,
-            unidadId: trip.unidad_id,
-            paradaDestinoId: destId,
-            paradaNombre: destName
-          })}
+          onClick={() => {
+            if (route && activeTrip) requestPassengerStop(route.id, destId, user.id, activeTrip.id);
+            solicitarParadaViaje({
+              viajeId: trip.id,
+              unidadId: trip.unidad_id,
+              paradaDestinoId: destId,
+              paradaNombre: destName
+            });
+          }}
         >
-          SOLICITAR PARADA
+          PEDIR PARADA / SELECCIONAR BAJADA
         </button>
       )}
     </section>

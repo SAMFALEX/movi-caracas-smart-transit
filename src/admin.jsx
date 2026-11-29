@@ -411,7 +411,7 @@ function AdminUsers() {
     <div className="card-h"><h2>Usuarios · {st.users.length}</h2>
       <label className="field">Buscar usuario<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
     </div>
-    <div className="tbl-wrap"><table><thead><tr><th>Persona</th><th>Cédula / carnet</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acción local</th></tr></thead>
+    <div className="tbl-wrap"><table><thead><tr><th>Persona</th><th>Cédula</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acción local</th></tr></thead>
       <tbody>{users.map(user => {
         const pad = padronFind(st,user.cedula);
         const inactive = user.inactivo || (st.padron.length > 0 && !pad?.activo);

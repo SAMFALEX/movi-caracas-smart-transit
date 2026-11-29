@@ -220,3 +220,33 @@ function requestOptionalStop(routeId, stopId, userId, tripId) {
     msg: stopId ? 'Parada solicitada en este dispositivo.' : 'Solicitud cancelada.'
   };
 }
+
+function requestPassengerStop(routeId, stopId, userId, tripId) {
+  const st = getState(),
+    u = st.users.find(x => x.id === userId),
+    r = st.routes.find(x => x.id === routeId),
+    t = r && st.tripsByUnit[r.unidad];
+  if (!u || u.inactivo) return { ok: false, msg: 'Inicia sesión para solicitar parada.' };
+  if (!r || !t || t.id !== tripId) return { ok: false, msg: 'Este recorrido ya no está activo.' };
+  const p = routeStops(r).find(x => x.id === stopId);
+  if (stopId !== null && (!p || p.index < t.nextStop)) {
+    return { ok: false, msg: 'Esta parada ya fue superada o no está disponible.' };
+  }
+  const pad = st.padron.length ? padronFind(st, u.cedula) : null;
+  if (pad && !pad.activo) return { ok: false, msg: 'Tu registro está inactivo en la base UNC.' };
+  const now = Date.now();
+  setState(s => ({
+    ...s,
+    stopRequests: [
+      ...(s.stopRequests || []).filter(q => !(q.userId === userId && q.tripId === tripId)),
+      ...(stopId === null ? [] : [{ userId, routeId, tripId, unidad: r.unidad, stopId, stopName: p.nombre, ts: now }])
+    ],
+    activePassengerTrips: (s.activePassengerTrips || []).map(v => {
+      if (v.tripId !== tripId || v.pasajero_id !== userId || v.estado_viaje === 'DESCENSO_CONFIRMADO') return v;
+      return stopId === null
+        ? { ...v, parada_destino_id: null, parada_destino_nombre: null, estado_viaje: 'ABORDO_SIN_DESTINO', timestamp_solicitud_parada: null }
+        : { ...v, parada_destino_id: stopId, parada_destino_nombre: p.nombre, estado_viaje: 'PARADA_SOLICITADA', timestamp_solicitud_parada: now };
+    })
+  }));
+  return { ok: true, msg: stopId === null ? 'Solicitud de parada cancelada.' : 'Parada solicitada: ' + p.nombre };
+}

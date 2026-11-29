@@ -1084,3 +1084,17 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 @keyframes voicePulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 10px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
 @keyframes voiceWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.25)}}
 @media(max-width:1020px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}
+
+/* Simulación gráfica de asientos, parados, teclado 1-9 y ubicación de usuario */
+.seat-sim{background:var(--sunk,#FBF6F0);border:1px solid var(--line,#ECE1D7);border-radius:14px;padding:10px 12px}
+.seat-sim-head{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:8px;color:var(--ink,#2A1E1E)}
+.seat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16px,1fr));gap:5px}
+.seat-cell{height:16px;border-radius:4px;border:1px solid var(--line,#D8C9BC);transition:background .15s}
+.seat-cell.occ{background:var(--brand,#8E1F33);border-color:var(--brand,#8E1F33)}
+.seat-cell.free{background:#FFFDFA}
+.standing-alert{margin-top:8px;padding:8px 10px;border-radius:10px;background:#FEF2F2;border:1px solid #DC2626;color:#991B1B;font-size:13px;display:flex;align-items:center;gap:6px}
+.keypad-1-9{display:grid;grid-template-columns:repeat(3,minmax(52px,1fr));gap:8px}
+.exit-btn-lg{min-width:52px;min-height:52px;font-size:16px;font-weight:800;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.gps-toggle-btn{min-height:48px;font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.user-loc-pin{width:18px;height:18px;border-radius:999px;background:rgba(30,64,175,.22);display:grid;place-items:center}
+.user-loc-dot{width:10px;height:10px;border-radius:999px;background:#1E40AF;border:2px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,.35)}
