@@ -66,6 +66,11 @@ test('extrae origen y destino cuando el usuario dicta ambos lugares', () => {
   assert.equal(r.origin.nombre, 'Petare');
   assert.equal(r.destination.nombre, 'Chacaíto');
 
+  const rWithLead = run(`destinationParser.parse(['Llévame de Petare a Chacaíto'], getState().routes)`);
+  assert.equal(rWithLead.status, 'confirmed');
+  assert.equal(rWithLead.origin.nombre, 'Petare');
+  assert.equal(rWithLead.destination.nombre, 'Chacaíto');
+
   const r2 = run(`destinationParser.parse(['desde la UNC hasta Plaza Venezuela'], getState().routes)`);
   assert.equal(r2.status, 'confirmed');
   assert.match(r2.origin.nombre, /Universidad Nacional de las Ciencias/i);

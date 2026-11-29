@@ -1091,7 +1091,7 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 .voice-pin{background:#C49A4E!important;color:#2A1E1E!important}
 @keyframes voicePulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 10px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
 @keyframes voiceWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.25)}}
-@media(max-width:760px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}
+@media(max-width:1020px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -2918,6 +2918,7 @@ function cleanNavigationIntent(raw) {
   const leadPatterns = [
     /^(oye\s+movi|hola\s+movi|movi)\s+/i,
     /^(por\s+favor|porfa|disculpa)\s+/i,
+    /^(quiero\s+ir|necesito\s+ir|voy|me\s+gustaria\s+ir|quisiera\s+ir|llevame|llevarme|llevanos|traeme|ruta|buscame\s+(?:una\s+)?ruta|buscar\s+(?:una\s+)?ruta|ponme|pon|busca|buscar|muestrame|ir|vamos)\s+(?=(?:de|desde)\s+)/i,
     /^(quiero\s+ir|necesito\s+ir|voy|me\s+gustaria\s+ir|quisiera\s+ir)\s+(a|para|hasta|hacia)\s+/i,
     /^(llevame|llevarme|llevanos|traeme)\s+(a|para|hasta|hacia)\s+/i,
     /^(como\s+llego|como\s+voy|ruta|buscame\s+(?:una\s+)?ruta|buscar\s+(?:una\s+)?ruta|dime\s+la\s+ruta)\s+(a|para|hasta|hacia|de)\s+/i,

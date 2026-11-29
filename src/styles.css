@@ -1083,4 +1083,4 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 .voice-pin{background:#C49A4E!important;color:#2A1E1E!important}
 @keyframes voicePulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 10px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
 @keyframes voiceWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.25)}}
-@media(max-width:760px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}
+@media(max-width:1020px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}

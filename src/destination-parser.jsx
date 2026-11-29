@@ -99,6 +99,7 @@ function cleanNavigationIntent(raw) {
   const leadPatterns = [
     /^(oye\s+movi|hola\s+movi|movi)\s+/i,
     /^(por\s+favor|porfa|disculpa)\s+/i,
+    /^(quiero\s+ir|necesito\s+ir|voy|me\s+gustaria\s+ir|quisiera\s+ir|llevame|llevarme|llevanos|traeme|ruta|buscame\s+(?:una\s+)?ruta|buscar\s+(?:una\s+)?ruta|ponme|pon|busca|buscar|muestrame|ir|vamos)\s+(?=(?:de|desde)\s+)/i,
     /^(quiero\s+ir|necesito\s+ir|voy|me\s+gustaria\s+ir|quisiera\s+ir)\s+(a|para|hasta|hacia)\s+/i,
     /^(llevame|llevarme|llevanos|traeme)\s+(a|para|hasta|hacia)\s+/i,
     /^(como\s+llego|como\s+voy|ruta|buscame\s+(?:una\s+)?ruta|buscar\s+(?:una\s+)?ruta|dime\s+la\s+ruta)\s+(a|para|hasta|hacia|de)\s+/i,
