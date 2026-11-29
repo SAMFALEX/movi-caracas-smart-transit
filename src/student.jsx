@@ -98,21 +98,13 @@ function RegisterForm({
         children: <input id="f-apellidos" autoComplete="family-name" value={f.apellidos} onChange={set('apellidos')} />
       })}
     </div>}
-    {!pad && f.rol === 'estudiante' && <div className="grid2">
-      {Fd({
-        k: 'carnet',
-        label: 'Carnet estudiantil',
-        hint: 'Opcional en la demo.',
-        children: <input id="f-carnet" value={f.carnet} onChange={set('carnet')} placeholder="UNC-2025-0001" />
-      })}
-      {Fd({
-        k: 'semestre',
-        label: 'Semestre',
-        children: <select id="f-semestre" value={f.semestre} onChange={set('semestre')}><option value="">—</option>{Array.from({
-            length: 10
-          }, (_, i) => <option key={i} value={i + 1}>{i + 1}.º</option>)}</select>
-      })}
-    </div>}
+    {!pad && f.rol === 'estudiante' && Fd({
+      k: 'semestre',
+      label: 'Semestre',
+      children: <select id="f-semestre" value={f.semestre} onChange={set('semestre')}><option value="">—</option>{Array.from({
+          length: 10
+        }, (_, i) => <option key={i} value={i + 1}>{i + 1}.º</option>)}</select>
+    })}
     {!pad && Fd({
       k: 'carrera',
       label: f.rol === 'estudiante' ? 'Carrera' : 'Dependencia o unidad',

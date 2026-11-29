@@ -305,7 +305,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
 }
 
 function LiveStatus({live,unit}){useNow(2000);
-  if(!live)return <span className="chip mute"><Ic n="MapPinOff" s={14}/>Sin posición todavía</span>;
+  if(!live||live.src!=='gps')return <span className="chip mute"><Ic n="MapPinOff" s={14}/>GPS Inactivo</span>;
   const stale=Date.now()-live.ts>30000;
-  return <span className={'chip '+(stale?'mute':live.src==='gps'?'ok':'info')}><span className="dot"/>{stale?'Sin señal':live.src==='gps'?'GPS en vivo':'GPS simulado'} · {ago(live.ts)}{live.speed!=null?' · '+Math.round(live.speed*3.6)+' km/h':''}</span>;}
+  return <span className={'chip '+(stale?'mute':'ok')}><span className="dot"/>{stale?'GPS sin señal':'GPS en vivo'} · {ago(live.ts)}{live.speed!=null?' · '+Math.round(live.speed*3.6)+' km/h':''}</span>;}
 

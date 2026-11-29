@@ -4151,9 +4151,9 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
 }
 
 function LiveStatus({live,unit}){useNow(2000);
-  if(!live)return <span className="chip mute"><Ic n="MapPinOff" s={14}/>Sin posición todavía</span>;
+  if(!live||live.src!=='gps')return <span className="chip mute"><Ic n="MapPinOff" s={14}/>GPS Inactivo</span>;
   const stale=Date.now()-live.ts>30000;
-  return <span className={'chip '+(stale?'mute':live.src==='gps'?'ok':'info')}><span className="dot"/>{stale?'Sin señal':live.src==='gps'?'GPS en vivo':'GPS simulado'} · {ago(live.ts)}{live.speed!=null?' · '+Math.round(live.speed*3.6)+' km/h':''}</span>;}
+  return <span className={'chip '+(stale?'mute':'ok')}><span className="dot"/>{stale?'GPS sin señal':'GPS en vivo'} · {ago(live.ts)}{live.speed!=null?' · '+Math.round(live.speed*3.6)+' km/h':''}</span>;}
 
 
 // ============ Registro, pase QR y vista del estudiante ============
@@ -4256,21 +4256,13 @@ function RegisterForm({
         children: <input id="f-apellidos" autoComplete="family-name" value={f.apellidos} onChange={set('apellidos')} />
       })}
     </div>}
-    {!pad && f.rol === 'estudiante' && <div className="grid2">
-      {Fd({
-        k: 'carnet',
-        label: 'Carnet estudiantil',
-        hint: 'Opcional en la demo.',
-        children: <input id="f-carnet" value={f.carnet} onChange={set('carnet')} placeholder="UNC-2025-0001" />
-      })}
-      {Fd({
-        k: 'semestre',
-        label: 'Semestre',
-        children: <select id="f-semestre" value={f.semestre} onChange={set('semestre')}><option value="">—</option>{Array.from({
-            length: 10
-          }, (_, i) => <option key={i} value={i + 1}>{i + 1}.º</option>)}</select>
-      })}
-    </div>}
+    {!pad && f.rol === 'estudiante' && Fd({
+      k: 'semestre',
+      label: 'Semestre',
+      children: <select id="f-semestre" value={f.semestre} onChange={set('semestre')}><option value="">—</option>{Array.from({
+          length: 10
+        }, (_, i) => <option key={i} value={i + 1}>{i + 1}.º</option>)}</select>
+    })}
     {!pad && Fd({
       k: 'carrera',
       label: f.rol === 'estudiante' ? 'Carrera' : 'Dependencia o unidad',
