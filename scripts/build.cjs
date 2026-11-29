@@ -1,0 +1,14 @@
+const fs=require('fs'),path=require('path'),Babel=require('@babel/standalone');
+const root=path.resolve(__dirname,'..');
+const rd=p=>fs.readFileSync(path.join(root,p),'utf8');
+const files=['routes','core','ui','student','usb-capture','usb-panel','unit','admin','app'];
+const code=files.map(n=>rd('src/'+n+'.jsx')).join('\n');
+const app=Babel.transform(code,{presets:['react'],sourceType:'script',comments:true}).code;
+const out=path.resolve(root,'dist');if(path.dirname(out)!==root||path.basename(out)!=='dist')throw Error('Destino inválido');fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
+fs.cpSync(path.join(root,'public'),path.join(root,'dist'),{recursive:true,filter:p=>!p.endsWith('jsQR.js')});
+fs.writeFileSync(path.join(root,'dist/app.js'),app);
+fs.writeFileSync(path.join(root,'dist/styles.css'),rd('src/styles.css'));
+fs.writeFileSync(path.join(root,'dist/index.html'),rd('src/index.template.html'));
+let art=rd('src/artifact-template.html').replace('<!--APP_JSX-->','<script type="text/babel" data-presets="react">'+code+'</script>').replace('/*APP_CSS*/',rd('src/styles.css')).replace('<!--GEO_DATA-->','<script>'+rd('public/geo.js')+'\n'+rd('public/ivic-roadpaths.js')+'</script>');
+fs.mkdirSync(path.join(root,'demo'),{recursive:true});fs.writeFileSync(path.join(root,'demo/movi-unc-piloto.html'),art);
+console.log('Build listo: dist/ y demo/movi-unc-piloto.html');

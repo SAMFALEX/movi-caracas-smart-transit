@@ -1,0 +1,7 @@
+ve.movicaracas.unc:color/bar = 0x7f010000
+ve.movicaracas.unc:color/bg = 0x7f010001
+ve.movicaracas.unc:color/ic_bg = 0x7f010002
+ve.movicaracas.unc:drawable/ic_launcher_foreground = 0x7f020000
+ve.movicaracas.unc:mipmap/ic_launcher = 0x7f030000
+ve.movicaracas.unc:string/app_name = 0x7f040000
+ve.movicaracas.unc:style/AppTheme = 0x7f050000

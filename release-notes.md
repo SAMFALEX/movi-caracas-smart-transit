@@ -1,0 +1,1 @@
+Demo UNC 0.4-piloto con logo actualizado y paleta marfil/vino/dorado. Incluye registro QR, mapa IVIC/Caracas, tablet con cámara/GPS e inferencia local. APK firmado para pruebas; no probado en tablet física. Requiere servidor compartido y autenticación antes de operar con datos reales.
