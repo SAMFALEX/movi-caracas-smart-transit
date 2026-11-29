@@ -10,10 +10,10 @@
 /* Layout: barra superior y vistas por rol; consola de conductor con ruta lateral y mapa. */
 :root{
   --bg:#F6EFE7; --surface:#FFFDFA; --sunk:#FBF6F0; --ink:#2A1E1E; --muted:#7D6B66; --line:#ECE1D7;
-  --brand:#701C23; --brand-2:#8B2931; --brand-ink:#4C1118; --on-brand:#FFFFFF; --brand-soft:#F6E2E3;
+  --brand:#701C23; --unc-blue:#004AAD; --unc-blue-deep:#002D6B; --unc-blue-soft:#E6EFFC; --brand-2:#8B2931; --brand-ink:#4C1118; --on-brand:#FFFFFF; --brand-soft:#F6E2E3;
   --ok:#2F8A4E; --ok-soft:#E3F1E5; --warn:#B4700F; --warn-soft:#FBEFD9; --bad:#C23B2E; --bad-soft:#FBE4DE; --info:#2E64B8; --info-soft:#E6EDF8;
   --gold:#C49A4E; --logo-m:#701C23; --top:#FBF7F2;
-  --map-bg:#F0E9DE; --map-land:#F7F0E5; --map-bld:#E7D8CD; --map-bld-pub:#EDDBD1; --map-bld-edge:#D6C5B5; --map-green:#D8E5C4; --map-wood:#C1D5AE; --map-park:#E0E9CD; --map-water:#B6D2DD;
+  --map-bg:#F4F6F9; --map-land:#F8FAFC; --map-bld:#E6EAF0; --map-bld-pub:#DCE5F2; --map-bld-edge:#CBD5E1; --map-green:#D8E5C4; --map-wood:#C1D5AE; --map-park:#E0E9CD; --map-water:#B6D2DD;
   --r-main:#EBC688; --r-main-edge:#C99A52; --r-std:#FFFFFF; --r-edge:#D2C6B8; --r-svc:#FCF9F4; --r-path:#BBA58C; --r-col:#FFF0D2;
   --mz:#F9F5EE; --mask:#ECE5DB; color-scheme:light;
   --shadow:0 1px 2px rgba(80,30,25,.04),0 8px 24px rgba(80,30,25,.06);
@@ -1106,6 +1106,44 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 .gps-toggle-btn{min-height:48px;font-weight:800;display:inline-flex;align-items:center;gap:8px}
 .user-loc-pin{width:18px;height:18px;border-radius:999px;background:rgba(30,64,175,.22);display:grid;place-items:center}
 .user-loc-dot{width:10px;height:10px;border-radius:999px;background:#1E40AF;border:2px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+/* Mapa moderno, ruta Azul UNC (#004AAD), controles táctiles y línea de tiempo sincronizada */
+.map-tools{gap:8px;padding:4px}
+.map-tools button{min-height:38px;border:1px solid rgba(15,23,42,.1);background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-radius:999px;padding:7px 13px;font-weight:700;font-size:12.5px;box-shadow:0 4px 12px rgba(15,23,42,.10);transition:transform .12s,background .15s}
+.map-tools button:active{transform:scale(.96)}
+.map-tools button[aria-pressed="true"]{background:var(--unc-blue,#004AAD);color:#FFFFFF;border-color:var(--unc-blue,#004AAD)}
+.unc-stop-pin{width:26px;height:26px;border-radius:999px;background:var(--unc-blue,#004AAD);color:#FFFFFF;border:2.5px solid #FFFFFF;box-shadow:0 2px 8px rgba(0,45,107,.35);display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1}
+.unc-stop-pin.is-origin{background:#0F8B60;width:30px;height:30px;font-size:12px}
+.unc-stop-pin.is-dest{background:#C49A4E;color:#1E293B;width:30px;height:30px;font-size:12px}
+.unc-stop-pin.is-selected{transform:scale(1.2);box-shadow:0 0 0 4px rgba(0,74,173,.28),0 4px 12px rgba(0,45,107,.45)}
+.unc-dir-arrow{color:var(--unc-blue-deep,#002D6B);font-size:13px;font-weight:900;text-shadow:0 0 3px #FFFFFF,0 0 3px #FFFFFF;pointer-events:none}
+.bus-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%)}
+.bus-tag{background:var(--unc-blue-deep,#002D6B);color:#FFFFFF;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.user-loc-pin{width:22px;height:22px;border-radius:999px;background:rgba(0,74,173,.22);display:grid;place-items:center;animation:userPulse 2s infinite}
+.user-loc-dot{width:11px;height:11px;border-radius:999px;background:var(--unc-blue,#004AAD);border:2.5px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+@keyframes userPulse{0%{box-shadow:0 0 0 0 rgba(0,74,173,.42)}70%{box-shadow:0 0 0 12px rgba(0,74,173,0)}100%{box-shadow:0 0 0 0 rgba(0,74,173,0)}}
+
+.route-result-panel{background:var(--surface,#FFFDFA);border:1.5px solid var(--unc-blue-soft,#E6EFFC);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 20px rgba(0,74,173,.07)}
+.route-result-panel.is-empty{border-color:#F5D0C5;background:#FFF9F8}
+.unc-badge{display:inline-flex;align-items:center;gap:5px;background:var(--unc-blue,#004AAD);color:#FFFFFF;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+.route-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.route-metric{background:var(--unc-blue-soft,#E6EFFC);border-radius:12px;padding:8px 10px}
+.route-metric small{display:block;font-size:11px;color:var(--unc-blue-deep,#002D6B);font-weight:700}
+.route-metric strong{font-size:14px;color:var(--ink,#2A1E1E)}
+
+.stop-timeline-wrap{margin-top:10px;background:var(--surface,#FFFDFA);border:1px solid var(--line,#ECE1D7);border-radius:16px;padding:12px 14px}
+.stop-timeline-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.stop-timeline{position:relative;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:310px;overflow-y:auto}
+.stop-timeline::before{content:"";position:absolute;left:15px;top:16px;bottom:16px;width:3px;background:var(--unc-blue,#004AAD);border-radius:3px;opacity:.85}
+.stop-tl-item{position:relative;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 4px;border-radius:12px;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s;text-align:left;background:transparent;width:100%}
+.stop-tl-item:hover{background:var(--unc-blue-soft,#E6EFFC)}
+.stop-tl-item.is-selected{background:var(--unc-blue-soft,#E6EFFC);border-color:var(--unc-blue,#004AAD)}
+.stop-tl-node{position:relative;z-index:1;width:24px;height:24px;border-radius:999px;background:var(--unc-blue,#004AAD);color:#FFFFFF;border:2.5px solid #FFFFFF;box-shadow:0 0 0 2px var(--unc-blue,#004AAD);display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.stop-tl-item.is-origin .stop-tl-node{background:#0F8B60;box-shadow:0 0 0 2px #0F8B60}
+.stop-tl-item.is-dest .stop-tl-node{background:#C49A4E;color:#1E293B;box-shadow:0 0 0 2px #C49A4E}
+.stop-tl-body{flex:1;min-width:0}
+.stop-tl-name{font-weight:700;font-size:13.5px;color:var(--ink,#2A1E1E);display:block}
+.stop-tl-meta{font-size:11.5px;color:var(--muted,#7D6B66);display:flex;gap:8px;flex-wrap:wrap}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -3313,6 +3351,274 @@ const destinationParser = {
   levenshtein
 };
 
+// ============ Planificador de rutas en tiempo real, ETA y línea de tiempo sincronizada ============
+const URBAN_AVG_SPEED_KMH = 22;
+
+function formatEtaClock(ms) {
+  try {
+    return new Date(ms).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function estimateTravelMinutes(distanceMeters, speedKmh = URBAN_AVG_SPEED_KMH) {
+  const v = Math.max(8, Number(speedKmh) || URBAN_AVG_SPEED_KMH);
+  const mins = (distanceMeters / 1000) / v * 60;
+  return Math.max(1, Math.round(mins));
+}
+
+function routePathDistanceMeters(stops) {
+  if (!stops || stops.length < 2) return 0;
+  let total = 0;
+  for (let i = 1; i < stops.length; i++) {
+    const a = stops[i - 1], b = stops[i];
+    const latA = a.lat, lngA = a.lng ?? a.lon;
+    const latB = b.lat, lngB = b.lng ?? b.lon;
+    if (Number.isFinite(latA) && Number.isFinite(lngA) && Number.isFinite(latB) && Number.isFinite(lngB)) {
+      total += haversineMeters(latA, lngA, latB, lngB);
+    }
+  }
+  return total;
+}
+
+function analyzeDestinationRoutes({ destination, origin, routes = [], liveUnits = [], userPos = null, now = Date.now() }) {
+  if (!destination) return null;
+
+  const destNorm = destinationParser?.stripAccents ? destinationParser.stripAccents(destination.nombre) : String(destination.nombre || '').toLowerCase();
+  const destLat = destination.lat, destLng = destination.lng ?? destination.lon;
+
+  const matchingRoutes = [];
+  for (const r of routes) {
+    const stops = routeStops(r).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng ?? s.lon));
+    if (!stops.length) continue;
+
+    let destStop = stops.find(s =>
+      (destination.stopId && s.id === destination.stopId) ||
+      (destination.id && s.id === destination.id) ||
+      (destinationParser?.stripAccents && destinationParser.stripAccents(s.nombre) === destNorm)
+    );
+    if (!destStop && Number.isFinite(destLat) && Number.isFinite(destLng)) {
+      let bestD = Infinity;
+      for (const s of stops) {
+        const d = haversineMeters(destLat, destLng, s.lat, s.lng ?? s.lon);
+        if (d <= 450 && d < bestD) { bestD = d; destStop = s; }
+      }
+    }
+    if (!destStop) continue;
+
+    // Determine origin / boarding stop
+    let originStop = stops[0];
+    if (origin && Number.isFinite(origin.lat) && Number.isFinite(origin.lng ?? origin.lon)) {
+      let bestO = Infinity;
+      for (const s of stops) {
+        if (s.orden > destStop.orden) continue;
+        const d = haversineMeters(origin.lat, origin.lng ?? origin.lon, s.lat, s.lng ?? s.lon);
+        if (d < bestO) { bestO = d; originStop = s; }
+      }
+    } else if (userPos && Number.isFinite(userPos.lat) && Number.isFinite(userPos.lon)) {
+      let bestO = Infinity;
+      for (const s of stops) {
+        if (s.orden > destStop.orden) continue;
+        const d = haversineMeters(userPos.lat, userPos.lon, s.lat, s.lng ?? s.lon);
+        if (d < bestO) { bestO = d; originStop = s; }
+      }
+    }
+    if (originStop.orden > destStop.orden) originStop = stops[0];
+
+    const segmentStops = stops.filter(s => s.orden >= originStop.orden && s.orden <= destStop.orden);
+    const distM = routePathDistanceMeters(segmentStops);
+    const tripMinutes = Math.max(2, estimateTravelMinutes(distM, URBAN_AVG_SPEED_KMH) + Math.max(0, segmentStops.length - 1));
+    const etaArrivalLabel = formatEtaClock(now + tripMinutes * 60000);
+
+    // Filter strictly to active GPS units (never fake/sim)
+    const activeGpsUnits = (liveUnits || []).filter(u =>
+      u.live && u.live.src === 'gps' && (now - u.live.ts < 30000) && (!r.unidad || u.id === r.unidad)
+    );
+
+    let closestUnit = null;
+    let closestEtaMin = null;
+    for (const u of activeGpsUnits) {
+      const dToBoard = haversineMeters(u.live.lat, u.live.lon, originStop.lat, originStop.lng ?? originStop.lon);
+      const liveKmh = u.live.speed != null && u.live.speed * 3.6 > 5 ? u.live.speed * 3.6 : URBAN_AVG_SPEED_KMH;
+      const etaMin = estimateTravelMinutes(dToBoard, liveKmh);
+      if (closestEtaMin === null || etaMin < closestEtaMin) {
+        closestEtaMin = etaMin;
+        closestUnit = u;
+      }
+    }
+
+    matchingRoutes.push({
+      route: r,
+      originStop,
+      destStop,
+      segmentStops,
+      tripMinutes,
+      etaArrivalLabel,
+      activeGpsUnits,
+      closestUnit,
+      closestEtaMin
+    });
+  }
+
+  if (!matchingRoutes.length) {
+    return {
+      hasRoutes: false,
+      destination,
+      emptyTitle: `No hay rutas disponibles hacia «${destination.nombre}» por el momento`,
+      availableRoutes: routes
+    };
+  }
+
+  return {
+    hasRoutes: true,
+    destination,
+    matches: matchingRoutes,
+    primary: matchingRoutes[0]
+  };
+}
+
+function RouteSearchResultPanel({ analysis, onClear, onShowAvailableRoutes }) {
+  if (!analysis) return null;
+
+  if (!analysis.hasRoutes) {
+    return (
+      <section className="route-result-panel is-empty" role="status" aria-live="polite">
+        <div className="row wrap">
+          <strong className="small" style={{ color: '#991B1B' }}>{analysis.emptyTitle}</strong>
+          <button type="button" className="btn sm" onClick={onClear}>Limpiar búsqueda</button>
+        </div>
+        <p className="xs muted">
+          Actualmente operamos la Ruta interna IVIC. Puedes explorar las paradas disponibles o intentar otro destino.
+        </p>
+        <div className="row wrap">
+          {analysis.availableRoutes?.length > 0 && (
+            <button type="button" className="btn sm primary" onClick={onShowAvailableRoutes}>
+              Ver rutas y paradas disponibles ({analysis.availableRoutes.length})
+            </button>
+          )}
+          <button type="button" className="btn sm" onClick={onClear}>Intentar otra búsqueda</button>
+        </div>
+      </section>
+    );
+  }
+
+  const p = analysis.primary;
+  const hasGpsUnits = p.activeGpsUnits.length > 0;
+
+  return (
+    <section className="route-result-panel" aria-label="Resultado de ruta en tiempo real">
+      <div className="row wrap">
+        <span className="unc-badge"><Ic n="Bus" s={14} /> {p.route.nombre}</span>
+        <span className="chip ok">
+          {p.originStop.nombre} → {p.destStop.nombre}
+        </span>
+        <button type="button" className="btn sm" style={{ marginLeft: 'auto' }} onClick={onClear}>Cerrar</button>
+      </div>
+
+      <div className="route-metrics">
+        <div className="route-metric">
+          <small>Unidades GPS en ruta</small>
+          <strong>
+            {hasGpsUnits
+              ? `${p.activeGpsUnits.length} activa${p.activeGpsUnits.length === 1 ? '' : 's'} (${p.activeGpsUnits.map(u => u.id).join(', ')})`
+              : 'Sin unidades activas por GPS'}
+          </strong>
+        </div>
+        <div className="route-metric">
+          <small>ETA de la unidad más cercana</small>
+          <strong>
+            {hasGpsUnits && p.closestEtaMin != null
+              ? `${p.closestEtaMin} min (${p.closestUnit.id})`
+              : 'Esperando GPS de la unidad'}
+          </strong>
+        </div>
+        <div className="route-metric">
+          <small>Paradas del trayecto</small>
+          <strong>{p.segmentStops.length} paradas</strong>
+        </div>
+        <div className="route-metric">
+          <small>Duración y llegada aprox.</small>
+          <strong>{p.tripMinutes} min · {p.etaArrivalLabel || 'En ruta'}</strong>
+        </div>
+      </div>
+
+      {!hasGpsUnits && (
+        <p className="xs muted" role="status">
+          Ruta disponible · Sin unidades activas por GPS en este momento.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function StopTimelineList({ route, selectedStopId, onSelectStop, originStopId, destStopId, stopCounts = {}, userPos = null }) {
+  const listRef = useRef(null);
+  const stops = useMemo(() => routeStops(route), [route]);
+
+  useEffect(() => {
+    if (!selectedStopId || !listRef.current) return;
+    const el = listRef.current.querySelector('[data-stop-id="' + selectedStopId + '"]');
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedStopId]);
+
+  if (!stops.length) return null;
+
+  const firstLat = stops[0]?.lat, firstLng = stops[0]?.lng ?? stops[0]?.lon;
+  let cumMinutes = 0;
+
+  return (
+    <section className="stop-timeline-wrap" aria-label="Lista sincronizada de paradas">
+      <div className="stop-timeline-head">
+        <h3 className="small">Paradas de la ruta ({stops.length})</h3>
+        <span className="xs muted">Toca una parada para ubicarla en el mapa</span>
+      </div>
+      <ol className="stop-timeline" ref={listRef}>
+        {stops.map((s, idx) => {
+          if (idx > 0) {
+            const prev = stops[idx - 1];
+            const d = haversineMeters(prev.lat, prev.lng ?? prev.lon, s.lat, s.lng ?? s.lon);
+            cumMinutes += Math.max(1, estimateTravelMinutes(d, URBAN_AVG_SPEED_KMH));
+          } else if (userPos && Number.isFinite(firstLat) && Number.isFinite(firstLng)) {
+            const dUser = haversineMeters(userPos.lat, userPos.lon, firstLat, firstLng);
+            if (dUser > 100 && dUser < 15000) cumMinutes = estimateTravelMinutes(dUser, URBAN_AVG_SPEED_KMH);
+          }
+
+          const isOrigin = originStopId ? s.id === originStopId : idx === 0;
+          const isDest = destStopId ? s.id === destStopId : idx === stops.length - 1;
+          const isSel = selectedStopId === s.id;
+          const count = Number(stopCounts?.[s.id]) || 0;
+
+          return (
+            <li key={s.id} data-stop-id={s.id}>
+              <button
+                type="button"
+                className={'stop-tl-item' + (isSel ? ' is-selected' : '') + (isOrigin ? ' is-origin' : '') + (isDest ? ' is-dest' : '')}
+                onClick={() => onSelectStop?.(s)}
+                aria-pressed={isSel}
+              >
+                <span className="stop-tl-node">{s.orden}</span>
+                <span className="stop-tl-body">
+                  <span className="stop-tl-name">{s.nombre}</span>
+                  <span className="stop-tl-meta">
+                    <span>~{cumMinutes} min</span>
+                    {isOrigin && <span>· Origen</span>}
+                    {isDest && <span>· Destino</span>}
+                    {s.opcional && <span>· Opcional</span>}
+                    {count > 0 && <strong style={{ color: 'var(--unc-blue,#004AAD)' }}>· {count} bajada{count === 1 ? '' : 's'}</strong>}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 // ============ Motor híbrido de captura de voz (Web Speech API + MediaRecorder Whisper fallback) ============
 function playVoiceCue(type) {
   try {
@@ -3944,17 +4250,25 @@ const centroid=pts=>{let a=0,b=0;pts.forEach(p=>{a+=p[0];b+=p[1];});return [a/pt
 const BUS_SVG='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>';
 const KEY_LABELS=['Administración','Biblioteca "Marcel Roche"','Comedor IVIC','Centro de Física','Centro de Química','Centro de Ecología','Centro de Microbiología','Centro de Ingenieria','Edificio de Matemáticas','Centro de Biofísica y BioQuimica','Centro de Medicina Experimental','Servicio Médico IVIC','Unidad de Tecnología Nuclear','Estación Satelital IVIC','Alcabala Principal IVIC','Quimbiotec'];
 
-function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followInit=false,compact,route=null,fleet=null,onPickUnit}){
+const MapView = React.memo(function MapView({
+  height=360, live, trail, unitId, initialMode='ivic', follow:followInit=false, compact,
+  route=null, fleet=null, onPickUnit, selectedStopId=null, onSelectStop=null, onRequestStop=null,
+  originStopId=null, destStopId=null, onUserPos=null
+}){
   const el=useRef(null),mapRef=useRef(null),busRef=useRef(null),trailRef=useRef(null),ccsRef=useRef(null),styled=useRef([]),routeLayer=useRef(null),routeFit=useRef(null);
-  const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null);
-  const userLocRef=useRef(null),[userPos,setUserPos]=useState(null),[geoErr,setGeoErr]=useState('');
+  const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null),userLocRef=useRef(null),stopMarkersRef=useRef(new Map()),userMovedRef=useRef(false);
+  const [userPos,setUserPos]=useState(null),[geoErr,setGeoErr]=useState('');
   const [mode,setMode]=useState(initialMode);const modeRef=useRef(initialMode);modeRef.current=mode;const syncRef=useRef(null);const [follow,setFollow]=useState(followInit);
+  const onSelectRef=useRef(onSelectStop);onSelectRef.current=onSelectStop;
+  const onRequestRef=useRef(onRequestStop);onRequestRef.current=onRequestStop;
+
   useEffect(()=>{
     const map=L.map(el.current,{zoomControl:false,zoomAnimation:false,minZoom:11,maxZoom:19,attributionControl:true,preferCanvas:false,zoomSnap:.25});
     mapRef.current=map;L.control.zoom({position:'topleft'}).addTo(map);L.control.scale({position:'bottomright',imperial:false,maxWidth:100}).addTo(map);
     map.attributionControl.setPrefix(false);map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)');
     [['ccs',240],['ccsr',248],['mask',255],['areas',262],['water',266],['bld',272],['roads',300],['labels',460],['routeplan',540],['stops',580],['trail',560],['live',620]].forEach(([n,z])=>{map.createPane(n);map.getPane(n).style.zIndex=z;});
     map.getPane('labels').style.pointerEvents='none';
+    map.on('dragstart',()=>{userMovedRef.current=true;});
     const rr=L.canvas({pane:'roads',padding:.4});
     const add=(lyr,role)=>{styled.current.push([lyr,role]);return lyr;};
     IVIC_AREAS.forEach(a=>{const pl=L.polygon(a.pts,{pane:'areas',className:'a-'+a.kind,interactive:!!a.name});if(a.name)pl.bindTooltip(a.name,{sticky:true,className:'tt'});pl.addTo(map);});
@@ -3963,14 +4277,12 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
     const W={p:[9,5.6],s:[7,4.4],r:[6,3.8],v:[4.4,2.8],t:[0,1.6]};
     ['p','s','r','v'].forEach(k=>(IVIC_ROADS[k]||[]).forEach(it=>add(L.polyline(it.pts,{renderer:rr,interactive:false,weight:W[k][0],lineCap:'round',lineJoin:'round'}),k+'e').addTo(map)));
     ['t','v','r','s','p'].forEach(k=>(IVIC_ROADS[k]||[]).forEach(it=>{const pl=add(L.polyline(it.pts,{renderer:rr,interactive:!!it.name,weight:W[k][1],lineCap:'round',lineJoin:'round',dashArray:k==='t'?'3 4':null}),k);if(it.name)pl.bindTooltip(it.name,{sticky:true,className:'tt'});pl.addTo(map);}));
-    // etiquetas
     const lblLayer=L.layerGroup().addTo(map);const bigLayer=L.layerGroup().addTo(map);
-    IVIC_BLD.filter(b=>KEY_LABELS.includes(b.name)).forEach(b=>L.marker(centroid(b.pts),{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lbl" style="transform:translate(-50%,-50%)">${b.name.replace(/"/g,'')}</div>`})}).addTo(lblLayer));
-    G.poi.filter(p=>p[3]==='peak'||['Alto de Pipe','Transporte Interno IVIC'].includes(p[0])).forEach(p=>L.marker([p[1],p[2]],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lbl ${p[3]==='peak'?'peak':''}" style="transform:translate(-50%,-50%)">${p[0]}</div>`})}).addTo(lblLayer));
+    IVIC_BLD.filter(b=>KEY_LABELS.includes(b.name)).forEach(b=>L.marker(centroid(b.pts),{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl" style="transform:translate(-50%,-50%)">'+b.name.replace(/"/g,'')+'</div>'})}).addTo(lblLayer));
+    G.poi.filter(p=>p[3]==='peak'||['Alto de Pipe','Transporte Interno IVIC'].includes(p[0])).forEach(p=>L.marker([p[1],p[2]],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl '+(p[3]==='peak'?'peak':'')+'" style="transform:translate(-50%,-50%)">'+p[0]+'</div>'})}).addTo(lblLayer));
     L.marker([10.3992,-66.9745],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,-50%)">IVIC · Universidad Nacional de las Ciencias</div>'})}).addTo(bigLayer);
     const syncLbl=()=>{const z=map.getZoom();if(z>=16){if(!map.hasLayer(lblLayer))lblLayer.addTo(map);}else if(map.hasLayer(lblLayer))map.removeLayer(lblLayer);if(z<16.5&&modeRef.current!=='ccs'){if(!map.hasLayer(bigLayer))bigLayer.addTo(map);}else if(map.hasLayer(bigLayer))map.removeLayer(bigLayer);};syncRef.current=syncLbl;
     map.on('zoomend',syncLbl);
-    // capa Gran Caracas (mapa principal de Movi-Caracas, sin rutas)
     if(CCS){const g=L.layerGroup();const rc=L.canvas({pane:'ccsr',padding:.3});
       Object.values(CCS.munis).forEach(polys=>polys.forEach(p=>L.polygon(p.map(r=>dec(r)),{pane:'ccs',className:'mz',interactive:false}).addTo(g)));
       (CCS.avila||[]).forEach(p=>L.polygon(p.map(r=>dec(r)),{pane:'ccs',className:'avila',interactive:false}).addTo(g));
@@ -3980,82 +4292,161 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       const CW={m:[6,3.6],p:[4.6,2.8],s:[3.4,2]};
       ['m','p','s'].forEach(k=>(CCS.roads[k]||[]).forEach(it=>{const pts=typeof it[0]==='string'?dec(it,1):dec(it);add(L.polyline(pts,{renderer:rc,interactive:false,weight:CW[k][0],lineCap:'round'}),'c'+k+'e').addTo(g);}));
       ['s','p','m'].forEach(k=>(CCS.roads[k]||[]).forEach(it=>{const pts=typeof it[0]==='string'?dec(it,1):dec(it);add(L.polyline(pts,{renderer:rc,interactive:false,weight:CW[k][1],lineCap:'round'}),'c'+k).addTo(g);}));
-      [['Libertador',[10.445,-67.02]],['Chacao',[10.5055,-66.861]],['Baruta',[10.405,-66.885]],['Sucre',[10.47,-66.80]],['El Hatillo',[10.405,-66.82]]].forEach(([n,ll])=>L.marker(ll,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lbl big" style="transform:translate(-50%,-50%)">${n}</div>`})}).addTo(g));
-      L.marker([10.388,-66.977],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,0);color:var(--brand)">IVIC · Altos de Pipe</div>'})}).addTo(g);
+      [['Libertador',[10.445,-67.02]],['Chacao',[10.5055,-66.861]],['Baruta',[10.405,-66.885]],['Sucre',[10.47,-66.80]],['El Hatillo',[10.405,-66.82]]].forEach(([n,ll])=>L.marker(ll,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,-50%)">'+n+'</div>'})}).addTo(g));
+      L.marker([10.388,-66.977],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,0);color:var(--unc-blue,#004AAD)">IVIC · Altos de Pipe</div>'})}).addTo(g);
       ccsRef.current=g;}
     const restyle=()=>{const col={pe:cssv('--r-main-edge'),p:cssv('--r-main'),se:cssv('--r-edge'),s:cssv('--r-col'),re:cssv('--r-edge'),r:cssv('--r-std'),ve:cssv('--r-edge'),v:cssv('--r-svc'),t:cssv('--r-path'),cme:cssv('--r-main-edge'),cm:cssv('--r-main'),cpe:cssv('--r-edge'),cp:cssv('--r-std'),cse:cssv('--r-edge'),cs:cssv('--r-std')};
       styled.current.forEach(([l,role])=>l.setStyle({color:col[role]||'#999',opacity:1}));};
     restyle();const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;let restyleTimer;const rs=()=>{clearTimeout(restyleTimer);restyleTimer=setTimeout(restyle,40);};
     if(mq&&mq.addEventListener)mq.addEventListener('change',rs);const mo=new MutationObserver(rs);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-    trailRef.current=L.polyline([],{pane:'trail',color:cssv('--brand'),weight:3,opacity:.45,dashArray:'2 6',interactive:false}).addTo(map);
-    map.fitBounds(IVIC_BOUNDS);syncLbl();
-    const ro=new ResizeObserver(()=>{
-      if(mapRef.current===map)map.invalidateSize({pan:false,debounceMoveend:true});
-    });
+    trailRef.current=L.polyline([],{pane:'trail',color:cssv('--unc-blue')||'#004AAD',weight:3,opacity:.45,dashArray:'2 6',interactive:false}).addTo(map);
+    map.fitBounds(IVIC_BOUNDS,{padding:[20,20]});syncLbl();
+    const ro=new ResizeObserver(()=>{if(mapRef.current===map)map.invalidateSize({pan:false,debounceMoveend:true});});
     ro.observe(el.current);
     return ()=>{
-      clearTimeout(restyleTimer);
-      ro.disconnect();
-      mo.disconnect();
+      clearTimeout(restyleTimer);ro.disconnect();mo.disconnect();
       if(mq&&mq.removeEventListener)mq.removeEventListener('change',rs);
-      mapRef.current=null;
-      busRef.current=null;
-      routeLayer.current=null;
-      routeFit.current=null;
-      voiceLayerRef.current=null;
-      userLocRef.current=null;
-      map.stop();
-      map.remove();
-      styled.current=[];
+      stopMarkersRef.current.clear();
+      mapRef.current=null;busRef.current=null;routeLayer.current=null;routeFit.current=null;voiceLayerRef.current=null;userLocRef.current=null;
+      map.stop();map.remove();styled.current=[];
     };
   },[]);
-  useEffect(()=>{const map=mapRef.current;if(!map)return;const g=ccsRef.current;
-    if(mode==='ccs'&&g){g.addTo(map);map.setMinZoom(10.5);map.fitBounds(CCS?[[CCS.bbox[0],CCS.bbox[1]],[CCS.bbox[2],CCS.bbox[3]]]:IVIC_BOUNDS,{padding:[10,10]});}
-    else{if(g&&map.hasLayer(g))map.removeLayer(g);map.setMinZoom(13);map.fitBounds(IVIC_BOUNDS);}
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;const g=ccsRef.current;
+    userMovedRef.current=false;
+    if(mode==='ccs'&&g){g.addTo(map);map.setMinZoom(10.5);map.fitBounds(CCS?[[CCS.bbox[0],CCS.bbox[1]],[CCS.bbox[2],CCS.bbox[3]]]:IVIC_BOUNDS,{padding:[18,18]});}
+    else{if(g&&map.hasLayer(g))map.removeLayer(g);map.setMinZoom(13);map.fitBounds(IVIC_BOUNDS,{padding:[20,20]});}
     if(syncRef.current)syncRef.current();
   },[mode]);
-  useEffect(()=>{const map=mapRef.current;if(!map)return;
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;
     if(trailRef.current)trailRef.current.setLatLngs((trail||[]).map(t=>[t[0],t[1]]));
-    if(live&&live.src==='gps'&&(Date.now()-live.ts<30000)){const stale=false;const cls='busm';
-      const html=`<div style="position:relative;transform:translate(-50%,-50%)">${stale?'':'<div class="pulse"></div>'}<div class="${cls}" title="${unitId||''}">${BUS_SVG}</div></div>`;
-      if(!busRef.current){busRef.current=L.marker([live.lat,live.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html})}).addTo(map);busRef.current.bindTooltip(unitId||'Unidad',{direction:'top',offset:[0,-18],className:'tt'});}
-      else{busRef.current.setTooltipContent(unitId||'Unidad');busRef.current.setLatLng([live.lat,live.lon]);busRef.current.setIcon(L.divIcon({className:'',iconSize:[0,0],html}));}
-      if(follow)map.panTo([live.lat,live.lon],{animate:true});}else if(busRef.current){busRef.current.remove();busRef.current=null;}
+    if(live&&live.src==='gps'&&(Date.now()-live.ts<30000)){
+      const label=(unitId||'Bus')+' · GPS';
+      const html='<div class="bus-wrap"><div class="pulse"></div><div class="busm" title="'+label+'">'+BUS_SVG+'</div><span class="bus-tag">'+label+'</span></div>';
+      if(!busRef.current){
+        busRef.current=L.marker([live.lat,live.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html})}).addTo(map);
+        busRef.current.bindTooltip(label,{direction:'top',offset:[0,-22],className:'tt'});
+      }else{
+        busRef.current.setTooltipContent(label);
+        busRef.current.setLatLng([live.lat,live.lon]);
+        busRef.current.setIcon(L.divIcon({className:'',iconSize:[0,0],html}));
+      }
+      if(follow&&!userMovedRef.current)map.panTo([live.lat,live.lon],{animate:true});
+    }else if(busRef.current){
+      busRef.current.remove();busRef.current=null;
+    }
   },[live&&live.ts,live&&live.lat,live&&live.lon,trail&&trail.length,follow,unitId]);
-  useEffect(()=>{const map=mapRef.current;if(!map)return;if(routeLayer.current)routeLayer.current.remove();const layer=L.layerGroup().addTo(map);routeLayer.current=layer;const stops=routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng));if(!stops.length){routeFit.current=null;return ()=>layer.remove();}const activeIds=new Set([...(route?.activeStopIds||[]),...stops.filter(s=>!s.opcional||Number(route?.stopCounts?.[s.id])>0).map(s=>s.id)]),active=stops.filter(s=>activeIds.has(s.id));
-    for(let i=1;i<active.length;i++){const a=active[i-1],b=active[i],road=window.IVIC_ROAD_PATHS?.pairs[a.id+':'+b.id];if(road?.road){L.polyline(road.path,{pane:'routeplan',color:'#FFFDFA',weight:10,opacity:.95,interactive:false}).addTo(layer);L.polyline(road.path,{pane:'routeplan',color:cssv('--brand'),weight:6,opacity:1,interactive:false}).addTo(layer);for(const [stop,point] of [[a,road.path[0]],[b,road.path[road.path.length-1]]]){L.polyline([[stop.lat,stop.lng],point],{pane:'routeplan',color:'#A47F4C',weight:3,dashArray:'4 6',interactive:false}).addTo(layer);}}else{L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{pane:'routeplan',color:cssv('--brand'),weight:4,dashArray:'6 8',interactive:false}).addTo(layer);}}
-    for(const stop of stops){const enabled=activeIds.has(stop.id),color=!stop.opcional?cssv('--brand'):enabled?'#A47216':'#877B73',text=document.createElement('span');text.textContent=stop.orden+'. '+stop.nombre+' · '+(!stop.opcional?'Fija':enabled?'Opcional solicitada':'Opcional · se omite');const endpoint=stop.index===0||stop.index===stops.length-1;const m=endpoint?L.marker([stop.lat,stop.lng],{pane:'stops',icon:L.divIcon({className:'route-endpoint-icon',iconSize:[32,40],iconAnchor:[16,38],html:'<span class="route-pin"><b>'+stop.orden+'</b></span>'})}).addTo(layer):L.circleMarker([stop.lat,stop.lng],{pane:'stops',radius:stop.opcional?8:10,color,weight:3,fillColor:enabled?color:'#FFFDFA',fillOpacity:1,dashArray:stop.opcional&&!enabled?'3 3':null}).addTo(layer);m.bindTooltip(text,{direction:'top',className:'tt'});}
-    if(routeFit.current!==route.id){routeFit.current=route.id;setFollow(false);map.fitBounds(stops.map(s=>[s.lat,s.lng]),{padding:[36,42]});}
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;
+    if(routeLayer.current)routeLayer.current.remove();
+    stopMarkersRef.current.clear();
+    const layer=L.layerGroup().addTo(map);routeLayer.current=layer;
+    const stops=routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng));
+    if(!stops.length){routeFit.current=null;return ()=>layer.remove();}
+
+    const uncBlue=cssv('--unc-blue')||'#004AAD';
+    const uncDeep=cssv('--unc-blue-deep')||'#002D6B';
+    const activeIds=new Set([...(route?.activeStopIds||[]),...stops.filter(s=>!s.opcional||Number(route?.stopCounts?.[s.id])>0).map(s=>s.id)]),active=stops.filter(s=>activeIds.has(s.id));
+
+    for(let i=1;i<active.length;i++){
+      const a=active[i-1],b=active[i],road=window.IVIC_ROAD_PATHS?.pairs[a.id+':'+b.id];
+      const pts=road?.road?road.path:[[a.lat,a.lng],[b.lat,b.lng]];
+      L.polyline(pts,{pane:'routeplan',color:'#FFFFFF',weight:10,opacity:.92,interactive:false}).addTo(layer);
+      L.polyline(pts,{pane:'routeplan',color:uncDeep,weight:7,opacity:.95,interactive:false}).addTo(layer);
+      L.polyline(pts,{pane:'routeplan',color:uncBlue,weight:4.5,opacity:1,dashArray:road?.road?null:'6 8',interactive:false}).addTo(layer);
+      const mid=pts[Math.floor(pts.length/2)];
+      if(mid&&pts.length>=2){
+        const p1=pts[Math.max(0,Math.floor(pts.length/2)-1)],p2=pts[Math.min(pts.length-1,Math.floor(pts.length/2)+1)];
+        const ang=Math.atan2(p2[0]-p1[0],p2[1]-p1[1])*180/Math.PI;
+        L.marker(mid,{pane:'routeplan',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:'<div class="unc-dir-arrow" style="transform:rotate('+(-ang)+'deg)">▸</div>'})}).addTo(layer);
+      }
+    }
+
+    let cumMin=0;
+    stops.forEach((stop,idx)=>{
+      if(idx>0){
+        const prev=stops[idx-1];
+        cumMin+=Math.max(1,estimateTravelMinutes(haversineMeters(prev.lat,prev.lng,stop.lat,stop.lng)));
+      }
+      const isOrigin=originStopId?stop.id===originStopId:idx===0;
+      const isDest=destStopId?stop.id===destStopId:idx===stops.length-1;
+      const isSel=selectedStopId===stop.id;
+      const cls='unc-stop-pin'+(isOrigin?' is-origin':'')+(isDest?' is-dest':'')+(isSel?' is-selected':'');
+      const m=L.marker([stop.lat,stop.lng],{
+        pane:'stops',
+        icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="'+cls+'">'+stop.orden+'</div>'})
+      }).addTo(layer);
+
+      const popEl=document.createElement('div');
+      popEl.style.minWidth='170px';
+      const title=document.createElement('strong');
+      title.textContent=stop.orden+'. '+stop.nombre;
+      const meta=document.createElement('div');
+      meta.className='xs muted';
+      meta.style.margin='4px 0';
+      const cnt=Number(route?.stopCounts?.[stop.id])||0;
+      meta.textContent='~'+cumMin+' min desde inicio'+(isOrigin?' · Origen':isDest?' · Destino':'')+(cnt?' · '+cnt+' bajadas':'');
+      popEl.appendChild(title);popEl.appendChild(meta);
+      if(onRequestRef.current){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='btn sm primary';
+        btn.style.marginTop='4px';
+        btn.textContent='Bajar aquí / Pedir parada';
+        btn.onclick=()=>onRequestRef.current(stop);
+        popEl.appendChild(btn);
+      }
+      m.bindPopup(popEl);
+      m.on('click',()=>{onSelectRef.current?.(stop);});
+      stopMarkersRef.current.set(stop.id,m);
+    });
+
+    if(routeFit.current!==route.id&&!userMovedRef.current){
+      routeFit.current=route.id;setFollow(false);
+      map.fitBounds(stops.map(s=>[s.lat,s.lng]),{padding:[32,36]});
+    }
     return ()=>layer.remove();
-  },[route]);
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !fleet) return;
-    const layer = L.layerGroup().addTo(map);
-    for (const unit of fleet) {
-      const name = document.createElement('span');
-      name.textContent = unit.id + ' · ' + unit.driverName;
-      const marker = L.marker([unit.live.lat, unit.live.lon], {
-        pane: 'live', title: unit.id,
-        icon: L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17],
-          html: '<div class="busm' + (unit.live.src === 'sim' ? ' sim' : '') + '">' + BUS_SVG + '</div>' })
+  },[route,selectedStopId,originStopId,destStopId]);
+
+  useEffect(()=>{
+    if(!selectedStopId||!mapRef.current)return;
+    const m=stopMarkersRef.current.get(selectedStopId);
+    if(m){
+      mapRef.current.panTo(m.getLatLng(),{animate:true});
+      m.openPopup();
+    }
+  },[selectedStopId]);
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map||!fleet)return;
+    const layer=L.layerGroup().addTo(map);
+    for(const unit of fleet){
+      if(!unit.live||unit.live.src!=='gps')continue;
+      const name=document.createElement('span');
+      name.textContent=unit.id+' · '+unit.driverName;
+      const marker=L.marker([unit.live.lat,unit.live.lon],{
+        pane:'live',title:unit.id,
+        icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
+          html:'<div class="bus-wrap"><div class="busm">'+BUS_SVG+'</div><span class="bus-tag">'+unit.id+'</span></div>'})
       }).addTo(layer);
       marker.bindTooltip(name);
-      marker.on('click', () => onPickUnit?.(unit.id));
+      marker.on('click',()=>onPickUnit?.(unit.id));
     }
-    return () => layer.remove();
-  }, [fleet, onPickUnit]);
+    return ()=>layer.remove();
+  },[fleet,onPickUnit]);
+
   useEffect(()=>{
-    const map=mapRef.current;
-    if(!map)return;
+    const map=mapRef.current;if(!map)return;
     if(voiceLayerRef.current){voiceLayerRef.current.remove();voiceLayerRef.current=null;}
-    const dest=voiceNav?.destination;
-    if(!dest)return;
+    const dest=voiceNav?.destination;if(!dest)return;
     const targetMode=dest.modo==='ccs'?'ccs':'ivic';
     if(modeRef.current!==targetMode)setMode(targetMode);
-    setFollow(false);
-    const layer=L.layerGroup().addTo(map);
-    voiceLayerRef.current=layer;
+    setFollow(false);userMovedRef.current=false;
+    const layer=L.layerGroup().addTo(map);voiceLayerRef.current=layer;
     const placePin=(lat,lng,label)=>{
       if(!mapRef.current)return;
       const m=L.marker([lat,lng],{pane:'stops',icon:L.divIcon({className:'route-endpoint-icon',iconSize:[34,42],iconAnchor:[17,40],html:'<span class="route-pin voice-pin"><b>★</b></span>'})}).addTo(layer);
@@ -4070,16 +4461,8 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4500);
       fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ve&q='+encodeURIComponent(dest.query+', Caracas, Venezuela'),{signal:ac.signal})
         .then(r=>r.ok?r.json():[])
-        .then(arr=>{
-          const hit=arr?.[0];
-          if(hit&&Number.isFinite(Number(hit.lat))&&Number.isFinite(Number(hit.lon))){
-            placePin(Number(hit.lat),Number(hit.lon),dest.nombre);
-          }else{
-            toast('No se encontró "'+dest.nombre+'" en el mapa local.','warn');
-          }
-        })
-        .catch(()=>{})
-        .finally(()=>clearTimeout(tm));
+        .then(arr=>{const hit=arr?.[0];if(hit&&Number.isFinite(Number(hit.lat))&&Number.isFinite(Number(hit.lon)))placePin(Number(hit.lat),Number(hit.lon),dest.nombre);})
+        .catch(()=>{}).finally(()=>clearTimeout(tm));
       return ()=>{clearTimeout(tm);ac.abort();layer.remove();};
     }
     return ()=>layer.remove();
@@ -4088,48 +4471,32 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
   useEffect(()=>{
     if(typeof navigator==='undefined'||!navigator.geolocation)return;
     const wid=navigator.geolocation.watchPosition(
-      pos=>{
-        const c=pos.coords;
-        setGeoErr('');
-        setUserPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,ts:Date.now()});
-      },
-      err=>{
-        if(err?.code===1)setGeoErr('Permiso de ubicación denegado.');
-        else if(err?.code===2)setGeoErr('Ubicación no disponible en este dispositivo.');
-        else if(err?.code===3)setGeoErr('Tiempo de espera agotado al obtener tu ubicación.');
-      },
+      pos=>{const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};setGeoErr('');setUserPos(p);onUserPos?.(p);},
+      err=>{if(err?.code===1)setGeoErr('Permiso de ubicación denegado.');else if(err?.code===2)setGeoErr('Ubicación no disponible.');else if(err?.code===3)setGeoErr('Tiempo de espera agotado.');},
       {enableHighAccuracy:true,maximumAge:5000,timeout:12000}
     );
     return ()=>{try{navigator.geolocation.clearWatch(wid);}catch{}};
   },[]);
+
   useEffect(()=>{
     const map=mapRef.current;if(!map)return;
     if(!userPos){if(userLocRef.current){userLocRef.current.remove();userLocRef.current=null;}return;}
     const html='<div class="user-loc-pin" title="Tu ubicación"><span class="user-loc-dot"></span></div>';
     if(!userLocRef.current){
-      userLocRef.current=L.marker([userPos.lat,userPos.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html})}).addTo(map);
-      userLocRef.current.bindTooltip('Tu ubicación',{direction:'top',offset:[0,-10],className:'tt'});
+      userLocRef.current=L.marker([userPos.lat,userPos.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html})}).addTo(map);
+      userLocRef.current.bindTooltip('Tu ubicación',{direction:'top',offset:[0,-12],className:'tt'});
     }else{
       userLocRef.current.setLatLng([userPos.lat,userPos.lon]);
     }
   },[userPos?.lat,userPos?.lon]);
+
   const centerOnUser=()=>{
-    if(userPos&&mapRef.current){
-      setFollow(false);
-      mapRef.current.setView([userPos.lat,userPos.lon],Math.max(mapRef.current.getZoom(),16),{animate:true});
-      return;
-    }
+    userMovedRef.current=false;
+    if(userPos&&mapRef.current){setFollow(false);mapRef.current.setView([userPos.lat,userPos.lon],Math.max(mapRef.current.getZoom(),16),{animate:true});return;}
     if(typeof navigator==='undefined'||!navigator.geolocation){toast('Este navegador no soporta geolocalización.','warn');return;}
     navigator.geolocation.getCurrentPosition(
-      pos=>{
-        const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};
-        setGeoErr('');setUserPos(p);setFollow(false);
-        mapRef.current?.setView([p.lat,p.lon],16,{animate:true});
-      },
-      err=>{
-        const m=err?.code===1?'Activa el permiso de ubicación para centrar el mapa.':err?.code===2?'Señal GPS no disponible.':'No se pudo obtener tu ubicación.';
-        setGeoErr(m);toast(m,'warn');
-      },
+      pos=>{const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};setGeoErr('');setUserPos(p);onUserPos?.(p);setFollow(false);mapRef.current?.setView([p.lat,p.lon],16,{animate:true});},
+      err=>{const m=err?.code===1?'Activa el permiso de ubicación para centrar el mapa.':err?.code===2?'Señal GPS no disponible.':'No se pudo obtener tu ubicación.';setGeoErr(m);toast(m,'warn');},
       {enableHighAccuracy:true,timeout:10000}
     );
   };
@@ -4137,18 +4504,15 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
   return(<div className="map" style={{height}}>
     <div ref={el} style={{position:'absolute',inset:0}}/>
     <div className="map-tools">
-      {!!fleet?.length && <button type="button" onClick={() => {
-        const map = mapRef.current;
-        if (!map) return;
-        map.setMinZoom(10.5);
-        map.fitBounds(fleet.map(unit => [unit.live.lat, unit.live.lon]), {padding:[40,40],maxZoom:16});
-      }}>Ver flota</button>}
-      <button type="button" onClick={centerOnUser} title={geoErr||'Centrar en mi ubicación'}>Centrar en mi ubicación</button><button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
+      {!!fleet?.length&&<button type="button" onClick={()=>{const map=mapRef.current;if(!map)return;userMovedRef.current=false;map.setMinZoom(10.5);map.fitBounds(fleet.map(unit=>[unit.live.lat,unit.live.lon]),{padding:[40,40],maxZoom:16});}}>Ver flota</button>}
+      <button type="button" onClick={centerOnUser} title={geoErr||'Centrar en mi ubicación'}>Centrar en mi ubicación</button>
+      <button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
       {CCS&&<button type="button" aria-pressed={mode==='ccs'} onClick={()=>setMode('ccs')}>Gran Caracas</button>}
-      {routeStops(route).some(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng))&&<button type="button" onClick={()=>{setFollow(false);mapRef.current?.fitBounds(routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]),{padding:[36,42]});}}>Ver ruta</button>}{!compact&&<button type="button" aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>Seguir unidad</button>}
+      {routeStops(route).some(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng))&&<button type="button" onClick={()=>{userMovedRef.current=false;setFollow(false);mapRef.current?.fitBounds(routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]),{padding:[32,36]});}}>Ver ruta</button>}
+      {!compact&&<button type="button" aria-pressed={follow} onClick={()=>{userMovedRef.current=false;setFollow(f=>!f);}}>Seguir unidad</button>}
     </div>
   </div>);
-}
+});
 
 function LiveStatus({live,unit}){useNow(2000);
   if(!live||live.src!=='gps')return <span className="chip mute"><Ic n="MapPinOff" s={14}/>GPS Inactivo</span>;
@@ -4952,6 +5316,8 @@ function PublicFleet({
     [remote, S] = useState([]),
     [state, M] = useState('consultando'),
     [selected, U] = useState(''),
+    [selectedStopId, setSelectedStopId] = useState(null),
+    [userPos, setUserPos] = useState(null),
     refresh = useRef(() => {});
   useNow(5000);
   useEffect(() => {
@@ -5006,6 +5372,27 @@ function PublicFleet({
     stopCounts: hasRemote ? bus.stopCounts || {} : bus.route.stopCounts || {}
   } : publicRoute(preview, null, st);
   const fresh = bus && Date.now() - bus.live.ts < 30000;
+  const routeAnalysis = useMemo(() => {
+    if (!st.voiceNav?.destination) return null;
+    return analyzeDestinationRoutes({
+      destination: st.voiceNav.destination,
+      origin: st.voiceNav.origin,
+      routes: st.routes,
+      liveUnits: units,
+      userPos
+    });
+  }, [st.voiceNav?.ts, st.routes, units.length, userPos?.lat, userPos?.lon]);
+  const handleSelectStop = useCallback(s => { if (s?.id) setSelectedStopId(s.id); }, []);
+  const handlePopupStopRequest = useCallback(s => {
+    if (!s?.id || !user || !bus?.route?.tripId) {
+      toast('Inicia sesión como pasajero con recorrido activo para pedir parada.', 'warn');
+      return;
+    }
+    const r = requestPassengerStop(bus.route.id, s.id, user.id, bus.route.tripId);
+    toast(r.msg, r.ok ? 'ok' : 'warn');
+    if (r.ok) setSelectedStopId(s.id);
+  }, [user?.id, bus?.route?.id, bus?.route?.tripId]);
+
   if (user?.rol === 'estudiante') return (
     <section className="card public-map student-map">
       <div className="card-h">
@@ -5027,10 +5414,17 @@ function PublicFleet({
         <b>{mapRoute.nombre}</b>
         {bus?.route?.tripId && <> · {nextPublicStop(mapRoute)?.nombre || 'Final del recorrido'}</>}
       </p>}
+      {routeAnalysis && <RouteSearchResultPanel analysis={routeAnalysis} onClear={() => setVoiceNavigation(null)} onShowAvailableRoutes={() => { setVoiceNavigation(null); if (mapRoute?.stops?.[0]) setSelectedStopId(mapRoute.stops[0].id); }} />}
       <MapView height={440} compact live={bus?.live || null} trail={bus?.trail || []}
-        unitId={bus?.id} follow={!!bus} route={mapRoute} />
+        unitId={bus?.id} follow={!!bus} route={mapRoute}
+        selectedStopId={selectedStopId} onSelectStop={handleSelectStop}
+        onRequestStop={handlePopupStopRequest}
+        originStopId={routeAnalysis?.primary?.originStop?.id}
+        destStopId={routeAnalysis?.primary?.destStop?.id}
+        onUserPos={setUserPos} />
       {fresh && bus?.occupancy && <Seats onb={bus.occupancy.aboard} cap={bus.occupancy.capacity} />}
       <RouteLegend />
+      <StopTimelineList route={mapRoute} selectedStopId={selectedStopId} onSelectStop={handleSelectStop} originStopId={routeAnalysis?.primary?.originStop?.id} destStopId={routeAnalysis?.primary?.destStop?.id} stopCounts={mapRoute?.stopCounts} userPos={userPos} />
       {bus?.route?.stops && <details open>
         <summary>Pedir parada / Seleccionar bajada</summary>
         <OptionalStopRequest key={bus.id + bus.route.tripId} user={user}
@@ -5038,7 +5432,14 @@ function PublicFleet({
       </details>}
     </section>
   );
-  return <div className="card public-map"><div className="card-h"><h2>¿Dónde está mi bus?</h2><span className="chip mute">{hasRemote ? 'Servidor del piloto' : st.live ? 'Vista de este dispositivo' : state === 'servidor' ? 'Servidor sin unidades' : 'Vista local'}</span></div>{units.length > 0 && <label className="field">Unidad<select value={bus?.id || ''} onChange={e => U(e.target.value)}>{units.map(u => <option key={u.id} value={u.id}>{u.id}</option>)}</select></label>}{bus ? <><LiveStatus live={bus.live} /><p className="small">{bus.live.src === 'sim' ? 'DEMOSTRACIÓN · posición simulada' : fresh ? 'Ubicación GPS de la tablet' : 'Última ubicación recibida; no está en vivo'}</p></> : <p className="muted">Sin unidades transmitiendo. Puedes explorar la ruta interna del IVIC.</p>}{mapRoute && <p><b>{mapRoute.nombre}</b>{bus?.route?.tripId && <><br />Próxima parada: {nextPublicStop(mapRoute)?.nombre || 'Final del recorrido'}</>}</p>}<MapView height={360} live={bus?.live || null} trail={bus?.trail || []} unitId={bus?.id} follow={!!bus} route={mapRoute} /><RouteLegend />{user?.rol === 'estudiante' && bus?.route?.stops && <OptionalStopRequest key={bus.id + bus.route.tripId} user={user} bus={{
+  return <div className="card public-map"><div className="card-h"><h2>¿Dónde está mi bus?</h2><span className="chip mute">{hasRemote ? 'Servidor del piloto' : st.live ? 'Vista de este dispositivo' : state === 'servidor' ? 'Servidor sin unidades' : 'Vista local'}</span></div>{units.length > 0 && <label className="field">Unidad<select value={bus?.id || ''} onChange={e => U(e.target.value)}>{units.map(u => <option key={u.id} value={u.id}>{u.id}</option>)}</select></label>}{bus ? <><LiveStatus live={bus.live} /><p className="small">{bus.live.src === 'sim' ? 'DEMOSTRACIÓN · posición simulada' : fresh ? 'Ubicación GPS de la tablet' : 'Última ubicación recibida; no está en vivo'}</p></> : <p className="muted">Sin unidades transmitiendo. Puedes explorar la ruta interna del IVIC.</p>}{mapRoute && <p><b>{mapRoute.nombre}</b>{bus?.route?.tripId && <><br />Próxima parada: {nextPublicStop(mapRoute)?.nombre || 'Final del recorrido'}</>}</p>}{routeAnalysis && <RouteSearchResultPanel analysis={routeAnalysis} onClear={() => setVoiceNavigation(null)} onShowAvailableRoutes={() => { setVoiceNavigation(null); if (mapRoute?.stops?.[0]) setSelectedStopId(mapRoute.stops[0].id); }} />}
+  <MapView height={360} live={bus?.live || null} trail={bus?.trail || []} unitId={bus?.id} follow={!!bus} route={mapRoute}
+    selectedStopId={selectedStopId} onSelectStop={handleSelectStop}
+    originStopId={routeAnalysis?.primary?.originStop?.id}
+    destStopId={routeAnalysis?.primary?.destStop?.id}
+    onUserPos={setUserPos} />
+  <RouteLegend />
+  <StopTimelineList route={mapRoute} selectedStopId={selectedStopId} onSelectStop={handleSelectStop} originStopId={routeAnalysis?.primary?.originStop?.id} destStopId={routeAnalysis?.primary?.destStop?.id} stopCounts={mapRoute?.stopCounts} userPos={userPos} />{user?.rol === 'estudiante' && bus?.route?.stops && <OptionalStopRequest key={bus.id + bus.route.tripId} user={user} bus={{
       ...bus,
       route: mapRoute
     }} remote={hasRemote} onUpdate={() => refresh.current()} />}<p className="xs muted">Recorrido orientativo sobre vías OSM. Conexiones punteadas: acceso por confirmar. No se muestran datos personales de pasajeros.</p></div>;

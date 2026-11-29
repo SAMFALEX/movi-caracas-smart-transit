@@ -98,17 +98,25 @@ const centroid=pts=>{let a=0,b=0;pts.forEach(p=>{a+=p[0];b+=p[1];});return [a/pt
 const BUS_SVG='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>';
 const KEY_LABELS=['Administración','Biblioteca "Marcel Roche"','Comedor IVIC','Centro de Física','Centro de Química','Centro de Ecología','Centro de Microbiología','Centro de Ingenieria','Edificio de Matemáticas','Centro de Biofísica y BioQuimica','Centro de Medicina Experimental','Servicio Médico IVIC','Unidad de Tecnología Nuclear','Estación Satelital IVIC','Alcabala Principal IVIC','Quimbiotec'];
 
-function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followInit=false,compact,route=null,fleet=null,onPickUnit}){
+const MapView = React.memo(function MapView({
+  height=360, live, trail, unitId, initialMode='ivic', follow:followInit=false, compact,
+  route=null, fleet=null, onPickUnit, selectedStopId=null, onSelectStop=null, onRequestStop=null,
+  originStopId=null, destStopId=null, onUserPos=null
+}){
   const el=useRef(null),mapRef=useRef(null),busRef=useRef(null),trailRef=useRef(null),ccsRef=useRef(null),styled=useRef([]),routeLayer=useRef(null),routeFit=useRef(null);
-  const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null);
-  const userLocRef=useRef(null),[userPos,setUserPos]=useState(null),[geoErr,setGeoErr]=useState('');
+  const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null),userLocRef=useRef(null),stopMarkersRef=useRef(new Map()),userMovedRef=useRef(false);
+  const [userPos,setUserPos]=useState(null),[geoErr,setGeoErr]=useState('');
   const [mode,setMode]=useState(initialMode);const modeRef=useRef(initialMode);modeRef.current=mode;const syncRef=useRef(null);const [follow,setFollow]=useState(followInit);
+  const onSelectRef=useRef(onSelectStop);onSelectRef.current=onSelectStop;
+  const onRequestRef=useRef(onRequestStop);onRequestRef.current=onRequestStop;
+
   useEffect(()=>{
     const map=L.map(el.current,{zoomControl:false,zoomAnimation:false,minZoom:11,maxZoom:19,attributionControl:true,preferCanvas:false,zoomSnap:.25});
     mapRef.current=map;L.control.zoom({position:'topleft'}).addTo(map);L.control.scale({position:'bottomright',imperial:false,maxWidth:100}).addTo(map);
     map.attributionControl.setPrefix(false);map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)');
     [['ccs',240],['ccsr',248],['mask',255],['areas',262],['water',266],['bld',272],['roads',300],['labels',460],['routeplan',540],['stops',580],['trail',560],['live',620]].forEach(([n,z])=>{map.createPane(n);map.getPane(n).style.zIndex=z;});
     map.getPane('labels').style.pointerEvents='none';
+    map.on('dragstart',()=>{userMovedRef.current=true;});
     const rr=L.canvas({pane:'roads',padding:.4});
     const add=(lyr,role)=>{styled.current.push([lyr,role]);return lyr;};
     IVIC_AREAS.forEach(a=>{const pl=L.polygon(a.pts,{pane:'areas',className:'a-'+a.kind,interactive:!!a.name});if(a.name)pl.bindTooltip(a.name,{sticky:true,className:'tt'});pl.addTo(map);});
@@ -117,14 +125,12 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
     const W={p:[9,5.6],s:[7,4.4],r:[6,3.8],v:[4.4,2.8],t:[0,1.6]};
     ['p','s','r','v'].forEach(k=>(IVIC_ROADS[k]||[]).forEach(it=>add(L.polyline(it.pts,{renderer:rr,interactive:false,weight:W[k][0],lineCap:'round',lineJoin:'round'}),k+'e').addTo(map)));
     ['t','v','r','s','p'].forEach(k=>(IVIC_ROADS[k]||[]).forEach(it=>{const pl=add(L.polyline(it.pts,{renderer:rr,interactive:!!it.name,weight:W[k][1],lineCap:'round',lineJoin:'round',dashArray:k==='t'?'3 4':null}),k);if(it.name)pl.bindTooltip(it.name,{sticky:true,className:'tt'});pl.addTo(map);}));
-    // etiquetas
     const lblLayer=L.layerGroup().addTo(map);const bigLayer=L.layerGroup().addTo(map);
-    IVIC_BLD.filter(b=>KEY_LABELS.includes(b.name)).forEach(b=>L.marker(centroid(b.pts),{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lbl" style="transform:translate(-50%,-50%)">${b.name.replace(/"/g,'')}</div>`})}).addTo(lblLayer));
-    G.poi.filter(p=>p[3]==='peak'||['Alto de Pipe','Transporte Interno IVIC'].includes(p[0])).forEach(p=>L.marker([p[1],p[2]],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lbl ${p[3]==='peak'?'peak':''}" style="transform:translate(-50%,-50%)">${p[0]}</div>`})}).addTo(lblLayer));
+    IVIC_BLD.filter(b=>KEY_LABELS.includes(b.name)).forEach(b=>L.marker(centroid(b.pts),{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl" style="transform:translate(-50%,-50%)">'+b.name.replace(/"/g,'')+'</div>'})}).addTo(lblLayer));
+    G.poi.filter(p=>p[3]==='peak'||['Alto de Pipe','Transporte Interno IVIC'].includes(p[0])).forEach(p=>L.marker([p[1],p[2]],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl '+(p[3]==='peak'?'peak':'')+'" style="transform:translate(-50%,-50%)">'+p[0]+'</div>'})}).addTo(lblLayer));
     L.marker([10.3992,-66.9745],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,-50%)">IVIC · Universidad Nacional de las Ciencias</div>'})}).addTo(bigLayer);
     const syncLbl=()=>{const z=map.getZoom();if(z>=16){if(!map.hasLayer(lblLayer))lblLayer.addTo(map);}else if(map.hasLayer(lblLayer))map.removeLayer(lblLayer);if(z<16.5&&modeRef.current!=='ccs'){if(!map.hasLayer(bigLayer))bigLayer.addTo(map);}else if(map.hasLayer(bigLayer))map.removeLayer(bigLayer);};syncRef.current=syncLbl;
     map.on('zoomend',syncLbl);
-    // capa Gran Caracas (mapa principal de Movi-Caracas, sin rutas)
     if(CCS){const g=L.layerGroup();const rc=L.canvas({pane:'ccsr',padding:.3});
       Object.values(CCS.munis).forEach(polys=>polys.forEach(p=>L.polygon(p.map(r=>dec(r)),{pane:'ccs',className:'mz',interactive:false}).addTo(g)));
       (CCS.avila||[]).forEach(p=>L.polygon(p.map(r=>dec(r)),{pane:'ccs',className:'avila',interactive:false}).addTo(g));
@@ -134,82 +140,161 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       const CW={m:[6,3.6],p:[4.6,2.8],s:[3.4,2]};
       ['m','p','s'].forEach(k=>(CCS.roads[k]||[]).forEach(it=>{const pts=typeof it[0]==='string'?dec(it,1):dec(it);add(L.polyline(pts,{renderer:rc,interactive:false,weight:CW[k][0],lineCap:'round'}),'c'+k+'e').addTo(g);}));
       ['s','p','m'].forEach(k=>(CCS.roads[k]||[]).forEach(it=>{const pts=typeof it[0]==='string'?dec(it,1):dec(it);add(L.polyline(pts,{renderer:rc,interactive:false,weight:CW[k][1],lineCap:'round'}),'c'+k).addTo(g);}));
-      [['Libertador',[10.445,-67.02]],['Chacao',[10.5055,-66.861]],['Baruta',[10.405,-66.885]],['Sucre',[10.47,-66.80]],['El Hatillo',[10.405,-66.82]]].forEach(([n,ll])=>L.marker(ll,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="lbl big" style="transform:translate(-50%,-50%)">${n}</div>`})}).addTo(g));
-      L.marker([10.388,-66.977],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,0);color:var(--brand)">IVIC · Altos de Pipe</div>'})}).addTo(g);
+      [['Libertador',[10.445,-67.02]],['Chacao',[10.5055,-66.861]],['Baruta',[10.405,-66.885]],['Sucre',[10.47,-66.80]],['El Hatillo',[10.405,-66.82]]].forEach(([n,ll])=>L.marker(ll,{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,-50%)">'+n+'</div>'})}).addTo(g));
+      L.marker([10.388,-66.977],{pane:'labels',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="lbl big" style="transform:translate(-50%,0);color:var(--unc-blue,#004AAD)">IVIC · Altos de Pipe</div>'})}).addTo(g);
       ccsRef.current=g;}
     const restyle=()=>{const col={pe:cssv('--r-main-edge'),p:cssv('--r-main'),se:cssv('--r-edge'),s:cssv('--r-col'),re:cssv('--r-edge'),r:cssv('--r-std'),ve:cssv('--r-edge'),v:cssv('--r-svc'),t:cssv('--r-path'),cme:cssv('--r-main-edge'),cm:cssv('--r-main'),cpe:cssv('--r-edge'),cp:cssv('--r-std'),cse:cssv('--r-edge'),cs:cssv('--r-std')};
       styled.current.forEach(([l,role])=>l.setStyle({color:col[role]||'#999',opacity:1}));};
     restyle();const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;let restyleTimer;const rs=()=>{clearTimeout(restyleTimer);restyleTimer=setTimeout(restyle,40);};
     if(mq&&mq.addEventListener)mq.addEventListener('change',rs);const mo=new MutationObserver(rs);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-    trailRef.current=L.polyline([],{pane:'trail',color:cssv('--brand'),weight:3,opacity:.45,dashArray:'2 6',interactive:false}).addTo(map);
-    map.fitBounds(IVIC_BOUNDS);syncLbl();
-    const ro=new ResizeObserver(()=>{
-      if(mapRef.current===map)map.invalidateSize({pan:false,debounceMoveend:true});
-    });
+    trailRef.current=L.polyline([],{pane:'trail',color:cssv('--unc-blue')||'#004AAD',weight:3,opacity:.45,dashArray:'2 6',interactive:false}).addTo(map);
+    map.fitBounds(IVIC_BOUNDS,{padding:[20,20]});syncLbl();
+    const ro=new ResizeObserver(()=>{if(mapRef.current===map)map.invalidateSize({pan:false,debounceMoveend:true});});
     ro.observe(el.current);
     return ()=>{
-      clearTimeout(restyleTimer);
-      ro.disconnect();
-      mo.disconnect();
+      clearTimeout(restyleTimer);ro.disconnect();mo.disconnect();
       if(mq&&mq.removeEventListener)mq.removeEventListener('change',rs);
-      mapRef.current=null;
-      busRef.current=null;
-      routeLayer.current=null;
-      routeFit.current=null;
-      voiceLayerRef.current=null;
-      userLocRef.current=null;
-      map.stop();
-      map.remove();
-      styled.current=[];
+      stopMarkersRef.current.clear();
+      mapRef.current=null;busRef.current=null;routeLayer.current=null;routeFit.current=null;voiceLayerRef.current=null;userLocRef.current=null;
+      map.stop();map.remove();styled.current=[];
     };
   },[]);
-  useEffect(()=>{const map=mapRef.current;if(!map)return;const g=ccsRef.current;
-    if(mode==='ccs'&&g){g.addTo(map);map.setMinZoom(10.5);map.fitBounds(CCS?[[CCS.bbox[0],CCS.bbox[1]],[CCS.bbox[2],CCS.bbox[3]]]:IVIC_BOUNDS,{padding:[10,10]});}
-    else{if(g&&map.hasLayer(g))map.removeLayer(g);map.setMinZoom(13);map.fitBounds(IVIC_BOUNDS);}
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;const g=ccsRef.current;
+    userMovedRef.current=false;
+    if(mode==='ccs'&&g){g.addTo(map);map.setMinZoom(10.5);map.fitBounds(CCS?[[CCS.bbox[0],CCS.bbox[1]],[CCS.bbox[2],CCS.bbox[3]]]:IVIC_BOUNDS,{padding:[18,18]});}
+    else{if(g&&map.hasLayer(g))map.removeLayer(g);map.setMinZoom(13);map.fitBounds(IVIC_BOUNDS,{padding:[20,20]});}
     if(syncRef.current)syncRef.current();
   },[mode]);
-  useEffect(()=>{const map=mapRef.current;if(!map)return;
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;
     if(trailRef.current)trailRef.current.setLatLngs((trail||[]).map(t=>[t[0],t[1]]));
-    if(live&&live.src==='gps'&&(Date.now()-live.ts<30000)){const stale=false;const cls='busm';
-      const html=`<div style="position:relative;transform:translate(-50%,-50%)">${stale?'':'<div class="pulse"></div>'}<div class="${cls}" title="${unitId||''}">${BUS_SVG}</div></div>`;
-      if(!busRef.current){busRef.current=L.marker([live.lat,live.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html})}).addTo(map);busRef.current.bindTooltip(unitId||'Unidad',{direction:'top',offset:[0,-18],className:'tt'});}
-      else{busRef.current.setTooltipContent(unitId||'Unidad');busRef.current.setLatLng([live.lat,live.lon]);busRef.current.setIcon(L.divIcon({className:'',iconSize:[0,0],html}));}
-      if(follow)map.panTo([live.lat,live.lon],{animate:true});}else if(busRef.current){busRef.current.remove();busRef.current=null;}
+    if(live&&live.src==='gps'&&(Date.now()-live.ts<30000)){
+      const label=(unitId||'Bus')+' · GPS';
+      const html='<div class="bus-wrap"><div class="pulse"></div><div class="busm" title="'+label+'">'+BUS_SVG+'</div><span class="bus-tag">'+label+'</span></div>';
+      if(!busRef.current){
+        busRef.current=L.marker([live.lat,live.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html})}).addTo(map);
+        busRef.current.bindTooltip(label,{direction:'top',offset:[0,-22],className:'tt'});
+      }else{
+        busRef.current.setTooltipContent(label);
+        busRef.current.setLatLng([live.lat,live.lon]);
+        busRef.current.setIcon(L.divIcon({className:'',iconSize:[0,0],html}));
+      }
+      if(follow&&!userMovedRef.current)map.panTo([live.lat,live.lon],{animate:true});
+    }else if(busRef.current){
+      busRef.current.remove();busRef.current=null;
+    }
   },[live&&live.ts,live&&live.lat,live&&live.lon,trail&&trail.length,follow,unitId]);
-  useEffect(()=>{const map=mapRef.current;if(!map)return;if(routeLayer.current)routeLayer.current.remove();const layer=L.layerGroup().addTo(map);routeLayer.current=layer;const stops=routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng));if(!stops.length){routeFit.current=null;return ()=>layer.remove();}const activeIds=new Set([...(route?.activeStopIds||[]),...stops.filter(s=>!s.opcional||Number(route?.stopCounts?.[s.id])>0).map(s=>s.id)]),active=stops.filter(s=>activeIds.has(s.id));
-    for(let i=1;i<active.length;i++){const a=active[i-1],b=active[i],road=window.IVIC_ROAD_PATHS?.pairs[a.id+':'+b.id];if(road?.road){L.polyline(road.path,{pane:'routeplan',color:'#FFFDFA',weight:10,opacity:.95,interactive:false}).addTo(layer);L.polyline(road.path,{pane:'routeplan',color:cssv('--brand'),weight:6,opacity:1,interactive:false}).addTo(layer);for(const [stop,point] of [[a,road.path[0]],[b,road.path[road.path.length-1]]]){L.polyline([[stop.lat,stop.lng],point],{pane:'routeplan',color:'#A47F4C',weight:3,dashArray:'4 6',interactive:false}).addTo(layer);}}else{L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{pane:'routeplan',color:cssv('--brand'),weight:4,dashArray:'6 8',interactive:false}).addTo(layer);}}
-    for(const stop of stops){const enabled=activeIds.has(stop.id),color=!stop.opcional?cssv('--brand'):enabled?'#A47216':'#877B73',text=document.createElement('span');text.textContent=stop.orden+'. '+stop.nombre+' · '+(!stop.opcional?'Fija':enabled?'Opcional solicitada':'Opcional · se omite');const endpoint=stop.index===0||stop.index===stops.length-1;const m=endpoint?L.marker([stop.lat,stop.lng],{pane:'stops',icon:L.divIcon({className:'route-endpoint-icon',iconSize:[32,40],iconAnchor:[16,38],html:'<span class="route-pin"><b>'+stop.orden+'</b></span>'})}).addTo(layer):L.circleMarker([stop.lat,stop.lng],{pane:'stops',radius:stop.opcional?8:10,color,weight:3,fillColor:enabled?color:'#FFFDFA',fillOpacity:1,dashArray:stop.opcional&&!enabled?'3 3':null}).addTo(layer);m.bindTooltip(text,{direction:'top',className:'tt'});}
-    if(routeFit.current!==route.id){routeFit.current=route.id;setFollow(false);map.fitBounds(stops.map(s=>[s.lat,s.lng]),{padding:[36,42]});}
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map)return;
+    if(routeLayer.current)routeLayer.current.remove();
+    stopMarkersRef.current.clear();
+    const layer=L.layerGroup().addTo(map);routeLayer.current=layer;
+    const stops=routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng));
+    if(!stops.length){routeFit.current=null;return ()=>layer.remove();}
+
+    const uncBlue=cssv('--unc-blue')||'#004AAD';
+    const uncDeep=cssv('--unc-blue-deep')||'#002D6B';
+    const activeIds=new Set([...(route?.activeStopIds||[]),...stops.filter(s=>!s.opcional||Number(route?.stopCounts?.[s.id])>0).map(s=>s.id)]),active=stops.filter(s=>activeIds.has(s.id));
+
+    for(let i=1;i<active.length;i++){
+      const a=active[i-1],b=active[i],road=window.IVIC_ROAD_PATHS?.pairs[a.id+':'+b.id];
+      const pts=road?.road?road.path:[[a.lat,a.lng],[b.lat,b.lng]];
+      L.polyline(pts,{pane:'routeplan',color:'#FFFFFF',weight:10,opacity:.92,interactive:false}).addTo(layer);
+      L.polyline(pts,{pane:'routeplan',color:uncDeep,weight:7,opacity:.95,interactive:false}).addTo(layer);
+      L.polyline(pts,{pane:'routeplan',color:uncBlue,weight:4.5,opacity:1,dashArray:road?.road?null:'6 8',interactive:false}).addTo(layer);
+      const mid=pts[Math.floor(pts.length/2)];
+      if(mid&&pts.length>=2){
+        const p1=pts[Math.max(0,Math.floor(pts.length/2)-1)],p2=pts[Math.min(pts.length-1,Math.floor(pts.length/2)+1)];
+        const ang=Math.atan2(p2[0]-p1[0],p2[1]-p1[1])*180/Math.PI;
+        L.marker(mid,{pane:'routeplan',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:'<div class="unc-dir-arrow" style="transform:rotate('+(-ang)+'deg)">▸</div>'})}).addTo(layer);
+      }
+    }
+
+    let cumMin=0;
+    stops.forEach((stop,idx)=>{
+      if(idx>0){
+        const prev=stops[idx-1];
+        cumMin+=Math.max(1,estimateTravelMinutes(haversineMeters(prev.lat,prev.lng,stop.lat,stop.lng)));
+      }
+      const isOrigin=originStopId?stop.id===originStopId:idx===0;
+      const isDest=destStopId?stop.id===destStopId:idx===stops.length-1;
+      const isSel=selectedStopId===stop.id;
+      const cls='unc-stop-pin'+(isOrigin?' is-origin':'')+(isDest?' is-dest':'')+(isSel?' is-selected':'');
+      const m=L.marker([stop.lat,stop.lng],{
+        pane:'stops',
+        icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="'+cls+'">'+stop.orden+'</div>'})
+      }).addTo(layer);
+
+      const popEl=document.createElement('div');
+      popEl.style.minWidth='170px';
+      const title=document.createElement('strong');
+      title.textContent=stop.orden+'. '+stop.nombre;
+      const meta=document.createElement('div');
+      meta.className='xs muted';
+      meta.style.margin='4px 0';
+      const cnt=Number(route?.stopCounts?.[stop.id])||0;
+      meta.textContent='~'+cumMin+' min desde inicio'+(isOrigin?' · Origen':isDest?' · Destino':'')+(cnt?' · '+cnt+' bajadas':'');
+      popEl.appendChild(title);popEl.appendChild(meta);
+      if(onRequestRef.current){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='btn sm primary';
+        btn.style.marginTop='4px';
+        btn.textContent='Bajar aquí / Pedir parada';
+        btn.onclick=()=>onRequestRef.current(stop);
+        popEl.appendChild(btn);
+      }
+      m.bindPopup(popEl);
+      m.on('click',()=>{onSelectRef.current?.(stop);});
+      stopMarkersRef.current.set(stop.id,m);
+    });
+
+    if(routeFit.current!==route.id&&!userMovedRef.current){
+      routeFit.current=route.id;setFollow(false);
+      map.fitBounds(stops.map(s=>[s.lat,s.lng]),{padding:[32,36]});
+    }
     return ()=>layer.remove();
-  },[route]);
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !fleet) return;
-    const layer = L.layerGroup().addTo(map);
-    for (const unit of fleet) {
-      const name = document.createElement('span');
-      name.textContent = unit.id + ' · ' + unit.driverName;
-      const marker = L.marker([unit.live.lat, unit.live.lon], {
-        pane: 'live', title: unit.id,
-        icon: L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17],
-          html: '<div class="busm' + (unit.live.src === 'sim' ? ' sim' : '') + '">' + BUS_SVG + '</div>' })
+  },[route,selectedStopId,originStopId,destStopId]);
+
+  useEffect(()=>{
+    if(!selectedStopId||!mapRef.current)return;
+    const m=stopMarkersRef.current.get(selectedStopId);
+    if(m){
+      mapRef.current.panTo(m.getLatLng(),{animate:true});
+      m.openPopup();
+    }
+  },[selectedStopId]);
+
+  useEffect(()=>{
+    const map=mapRef.current;if(!map||!fleet)return;
+    const layer=L.layerGroup().addTo(map);
+    for(const unit of fleet){
+      if(!unit.live||unit.live.src!=='gps')continue;
+      const name=document.createElement('span');
+      name.textContent=unit.id+' · '+unit.driverName;
+      const marker=L.marker([unit.live.lat,unit.live.lon],{
+        pane:'live',title:unit.id,
+        icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
+          html:'<div class="bus-wrap"><div class="busm">'+BUS_SVG+'</div><span class="bus-tag">'+unit.id+'</span></div>'})
       }).addTo(layer);
       marker.bindTooltip(name);
-      marker.on('click', () => onPickUnit?.(unit.id));
+      marker.on('click',()=>onPickUnit?.(unit.id));
     }
-    return () => layer.remove();
-  }, [fleet, onPickUnit]);
+    return ()=>layer.remove();
+  },[fleet,onPickUnit]);
+
   useEffect(()=>{
-    const map=mapRef.current;
-    if(!map)return;
+    const map=mapRef.current;if(!map)return;
     if(voiceLayerRef.current){voiceLayerRef.current.remove();voiceLayerRef.current=null;}
-    const dest=voiceNav?.destination;
-    if(!dest)return;
+    const dest=voiceNav?.destination;if(!dest)return;
     const targetMode=dest.modo==='ccs'?'ccs':'ivic';
     if(modeRef.current!==targetMode)setMode(targetMode);
-    setFollow(false);
-    const layer=L.layerGroup().addTo(map);
-    voiceLayerRef.current=layer;
+    setFollow(false);userMovedRef.current=false;
+    const layer=L.layerGroup().addTo(map);voiceLayerRef.current=layer;
     const placePin=(lat,lng,label)=>{
       if(!mapRef.current)return;
       const m=L.marker([lat,lng],{pane:'stops',icon:L.divIcon({className:'route-endpoint-icon',iconSize:[34,42],iconAnchor:[17,40],html:'<span class="route-pin voice-pin"><b>★</b></span>'})}).addTo(layer);
@@ -224,16 +309,8 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4500);
       fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ve&q='+encodeURIComponent(dest.query+', Caracas, Venezuela'),{signal:ac.signal})
         .then(r=>r.ok?r.json():[])
-        .then(arr=>{
-          const hit=arr?.[0];
-          if(hit&&Number.isFinite(Number(hit.lat))&&Number.isFinite(Number(hit.lon))){
-            placePin(Number(hit.lat),Number(hit.lon),dest.nombre);
-          }else{
-            toast('No se encontró "'+dest.nombre+'" en el mapa local.','warn');
-          }
-        })
-        .catch(()=>{})
-        .finally(()=>clearTimeout(tm));
+        .then(arr=>{const hit=arr?.[0];if(hit&&Number.isFinite(Number(hit.lat))&&Number.isFinite(Number(hit.lon)))placePin(Number(hit.lat),Number(hit.lon),dest.nombre);})
+        .catch(()=>{}).finally(()=>clearTimeout(tm));
       return ()=>{clearTimeout(tm);ac.abort();layer.remove();};
     }
     return ()=>layer.remove();
@@ -242,48 +319,32 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
   useEffect(()=>{
     if(typeof navigator==='undefined'||!navigator.geolocation)return;
     const wid=navigator.geolocation.watchPosition(
-      pos=>{
-        const c=pos.coords;
-        setGeoErr('');
-        setUserPos({lat:c.latitude,lon:c.longitude,acc:c.accuracy,ts:Date.now()});
-      },
-      err=>{
-        if(err?.code===1)setGeoErr('Permiso de ubicación denegado.');
-        else if(err?.code===2)setGeoErr('Ubicación no disponible en este dispositivo.');
-        else if(err?.code===3)setGeoErr('Tiempo de espera agotado al obtener tu ubicación.');
-      },
+      pos=>{const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};setGeoErr('');setUserPos(p);onUserPos?.(p);},
+      err=>{if(err?.code===1)setGeoErr('Permiso de ubicación denegado.');else if(err?.code===2)setGeoErr('Ubicación no disponible.');else if(err?.code===3)setGeoErr('Tiempo de espera agotado.');},
       {enableHighAccuracy:true,maximumAge:5000,timeout:12000}
     );
     return ()=>{try{navigator.geolocation.clearWatch(wid);}catch{}};
   },[]);
+
   useEffect(()=>{
     const map=mapRef.current;if(!map)return;
     if(!userPos){if(userLocRef.current){userLocRef.current.remove();userLocRef.current=null;}return;}
     const html='<div class="user-loc-pin" title="Tu ubicación"><span class="user-loc-dot"></span></div>';
     if(!userLocRef.current){
-      userLocRef.current=L.marker([userPos.lat,userPos.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html})}).addTo(map);
-      userLocRef.current.bindTooltip('Tu ubicación',{direction:'top',offset:[0,-10],className:'tt'});
+      userLocRef.current=L.marker([userPos.lat,userPos.lon],{pane:'live',keyboard:false,icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html})}).addTo(map);
+      userLocRef.current.bindTooltip('Tu ubicación',{direction:'top',offset:[0,-12],className:'tt'});
     }else{
       userLocRef.current.setLatLng([userPos.lat,userPos.lon]);
     }
   },[userPos?.lat,userPos?.lon]);
+
   const centerOnUser=()=>{
-    if(userPos&&mapRef.current){
-      setFollow(false);
-      mapRef.current.setView([userPos.lat,userPos.lon],Math.max(mapRef.current.getZoom(),16),{animate:true});
-      return;
-    }
+    userMovedRef.current=false;
+    if(userPos&&mapRef.current){setFollow(false);mapRef.current.setView([userPos.lat,userPos.lon],Math.max(mapRef.current.getZoom(),16),{animate:true});return;}
     if(typeof navigator==='undefined'||!navigator.geolocation){toast('Este navegador no soporta geolocalización.','warn');return;}
     navigator.geolocation.getCurrentPosition(
-      pos=>{
-        const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};
-        setGeoErr('');setUserPos(p);setFollow(false);
-        mapRef.current?.setView([p.lat,p.lon],16,{animate:true});
-      },
-      err=>{
-        const m=err?.code===1?'Activa el permiso de ubicación para centrar el mapa.':err?.code===2?'Señal GPS no disponible.':'No se pudo obtener tu ubicación.';
-        setGeoErr(m);toast(m,'warn');
-      },
+      pos=>{const p={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy,ts:Date.now()};setGeoErr('');setUserPos(p);onUserPos?.(p);setFollow(false);mapRef.current?.setView([p.lat,p.lon],16,{animate:true});},
+      err=>{const m=err?.code===1?'Activa el permiso de ubicación para centrar el mapa.':err?.code===2?'Señal GPS no disponible.':'No se pudo obtener tu ubicación.';setGeoErr(m);toast(m,'warn');},
       {enableHighAccuracy:true,timeout:10000}
     );
   };
@@ -291,18 +352,15 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
   return(<div className="map" style={{height}}>
     <div ref={el} style={{position:'absolute',inset:0}}/>
     <div className="map-tools">
-      {!!fleet?.length && <button type="button" onClick={() => {
-        const map = mapRef.current;
-        if (!map) return;
-        map.setMinZoom(10.5);
-        map.fitBounds(fleet.map(unit => [unit.live.lat, unit.live.lon]), {padding:[40,40],maxZoom:16});
-      }}>Ver flota</button>}
-      <button type="button" onClick={centerOnUser} title={geoErr||'Centrar en mi ubicación'}>Centrar en mi ubicación</button><button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
+      {!!fleet?.length&&<button type="button" onClick={()=>{const map=mapRef.current;if(!map)return;userMovedRef.current=false;map.setMinZoom(10.5);map.fitBounds(fleet.map(unit=>[unit.live.lat,unit.live.lon]),{padding:[40,40],maxZoom:16});}}>Ver flota</button>}
+      <button type="button" onClick={centerOnUser} title={geoErr||'Centrar en mi ubicación'}>Centrar en mi ubicación</button>
+      <button type="button" aria-pressed={mode==='ivic'} onClick={()=>setMode('ivic')}>Campus IVIC</button>
       {CCS&&<button type="button" aria-pressed={mode==='ccs'} onClick={()=>setMode('ccs')}>Gran Caracas</button>}
-      {routeStops(route).some(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng))&&<button type="button" onClick={()=>{setFollow(false);mapRef.current?.fitBounds(routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]),{padding:[36,42]});}}>Ver ruta</button>}{!compact&&<button type="button" aria-pressed={follow} onClick={()=>setFollow(f=>!f)}>Seguir unidad</button>}
+      {routeStops(route).some(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng))&&<button type="button" onClick={()=>{userMovedRef.current=false;setFollow(false);mapRef.current?.fitBounds(routeStops(route).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]),{padding:[32,36]});}}>Ver ruta</button>}
+      {!compact&&<button type="button" aria-pressed={follow} onClick={()=>{userMovedRef.current=false;setFollow(f=>!f);}}>Seguir unidad</button>}
     </div>
   </div>);
-}
+});
 
 function LiveStatus({live,unit}){useNow(2000);
   if(!live||live.src!=='gps')return <span className="chip mute"><Ic n="MapPinOff" s={14}/>GPS Inactivo</span>;

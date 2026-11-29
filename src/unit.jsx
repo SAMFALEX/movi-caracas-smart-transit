@@ -373,6 +373,8 @@ function PublicFleet({
     [remote, S] = useState([]),
     [state, M] = useState('consultando'),
     [selected, U] = useState(''),
+    [selectedStopId, setSelectedStopId] = useState(null),
+    [userPos, setUserPos] = useState(null),
     refresh = useRef(() => {});
   useNow(5000);
   useEffect(() => {
@@ -427,6 +429,27 @@ function PublicFleet({
     stopCounts: hasRemote ? bus.stopCounts || {} : bus.route.stopCounts || {}
   } : publicRoute(preview, null, st);
   const fresh = bus && Date.now() - bus.live.ts < 30000;
+  const routeAnalysis = useMemo(() => {
+    if (!st.voiceNav?.destination) return null;
+    return analyzeDestinationRoutes({
+      destination: st.voiceNav.destination,
+      origin: st.voiceNav.origin,
+      routes: st.routes,
+      liveUnits: units,
+      userPos
+    });
+  }, [st.voiceNav?.ts, st.routes, units.length, userPos?.lat, userPos?.lon]);
+  const handleSelectStop = useCallback(s => { if (s?.id) setSelectedStopId(s.id); }, []);
+  const handlePopupStopRequest = useCallback(s => {
+    if (!s?.id || !user || !bus?.route?.tripId) {
+      toast('Inicia sesión como pasajero con recorrido activo para pedir parada.', 'warn');
+      return;
+    }
+    const r = requestPassengerStop(bus.route.id, s.id, user.id, bus.route.tripId);
+    toast(r.msg, r.ok ? 'ok' : 'warn');
+    if (r.ok) setSelectedStopId(s.id);
+  }, [user?.id, bus?.route?.id, bus?.route?.tripId]);
+
   if (user?.rol === 'estudiante') return (
     <section className="card public-map student-map">
       <div className="card-h">
@@ -448,10 +471,17 @@ function PublicFleet({
         <b>{mapRoute.nombre}</b>
         {bus?.route?.tripId && <> · {nextPublicStop(mapRoute)?.nombre || 'Final del recorrido'}</>}
       </p>}
+      {routeAnalysis && <RouteSearchResultPanel analysis={routeAnalysis} onClear={() => setVoiceNavigation(null)} onShowAvailableRoutes={() => { setVoiceNavigation(null); if (mapRoute?.stops?.[0]) setSelectedStopId(mapRoute.stops[0].id); }} />}
       <MapView height={440} compact live={bus?.live || null} trail={bus?.trail || []}
-        unitId={bus?.id} follow={!!bus} route={mapRoute} />
+        unitId={bus?.id} follow={!!bus} route={mapRoute}
+        selectedStopId={selectedStopId} onSelectStop={handleSelectStop}
+        onRequestStop={handlePopupStopRequest}
+        originStopId={routeAnalysis?.primary?.originStop?.id}
+        destStopId={routeAnalysis?.primary?.destStop?.id}
+        onUserPos={setUserPos} />
       {fresh && bus?.occupancy && <Seats onb={bus.occupancy.aboard} cap={bus.occupancy.capacity} />}
       <RouteLegend />
+      <StopTimelineList route={mapRoute} selectedStopId={selectedStopId} onSelectStop={handleSelectStop} originStopId={routeAnalysis?.primary?.originStop?.id} destStopId={routeAnalysis?.primary?.destStop?.id} stopCounts={mapRoute?.stopCounts} userPos={userPos} />
       {bus?.route?.stops && <details open>
         <summary>Pedir parada / Seleccionar bajada</summary>
         <OptionalStopRequest key={bus.id + bus.route.tripId} user={user}
@@ -459,7 +489,14 @@ function PublicFleet({
       </details>}
     </section>
   );
-  return <div className="card public-map"><div className="card-h"><h2>¿Dónde está mi bus?</h2><span className="chip mute">{hasRemote ? 'Servidor del piloto' : st.live ? 'Vista de este dispositivo' : state === 'servidor' ? 'Servidor sin unidades' : 'Vista local'}</span></div>{units.length > 0 && <label className="field">Unidad<select value={bus?.id || ''} onChange={e => U(e.target.value)}>{units.map(u => <option key={u.id} value={u.id}>{u.id}</option>)}</select></label>}{bus ? <><LiveStatus live={bus.live} /><p className="small">{bus.live.src === 'sim' ? 'DEMOSTRACIÓN · posición simulada' : fresh ? 'Ubicación GPS de la tablet' : 'Última ubicación recibida; no está en vivo'}</p></> : <p className="muted">Sin unidades transmitiendo. Puedes explorar la ruta interna del IVIC.</p>}{mapRoute && <p><b>{mapRoute.nombre}</b>{bus?.route?.tripId && <><br />Próxima parada: {nextPublicStop(mapRoute)?.nombre || 'Final del recorrido'}</>}</p>}<MapView height={360} live={bus?.live || null} trail={bus?.trail || []} unitId={bus?.id} follow={!!bus} route={mapRoute} /><RouteLegend />{user?.rol === 'estudiante' && bus?.route?.stops && <OptionalStopRequest key={bus.id + bus.route.tripId} user={user} bus={{
+  return <div className="card public-map"><div className="card-h"><h2>¿Dónde está mi bus?</h2><span className="chip mute">{hasRemote ? 'Servidor del piloto' : st.live ? 'Vista de este dispositivo' : state === 'servidor' ? 'Servidor sin unidades' : 'Vista local'}</span></div>{units.length > 0 && <label className="field">Unidad<select value={bus?.id || ''} onChange={e => U(e.target.value)}>{units.map(u => <option key={u.id} value={u.id}>{u.id}</option>)}</select></label>}{bus ? <><LiveStatus live={bus.live} /><p className="small">{bus.live.src === 'sim' ? 'DEMOSTRACIÓN · posición simulada' : fresh ? 'Ubicación GPS de la tablet' : 'Última ubicación recibida; no está en vivo'}</p></> : <p className="muted">Sin unidades transmitiendo. Puedes explorar la ruta interna del IVIC.</p>}{mapRoute && <p><b>{mapRoute.nombre}</b>{bus?.route?.tripId && <><br />Próxima parada: {nextPublicStop(mapRoute)?.nombre || 'Final del recorrido'}</>}</p>}{routeAnalysis && <RouteSearchResultPanel analysis={routeAnalysis} onClear={() => setVoiceNavigation(null)} onShowAvailableRoutes={() => { setVoiceNavigation(null); if (mapRoute?.stops?.[0]) setSelectedStopId(mapRoute.stops[0].id); }} />}
+  <MapView height={360} live={bus?.live || null} trail={bus?.trail || []} unitId={bus?.id} follow={!!bus} route={mapRoute}
+    selectedStopId={selectedStopId} onSelectStop={handleSelectStop}
+    originStopId={routeAnalysis?.primary?.originStop?.id}
+    destStopId={routeAnalysis?.primary?.destStop?.id}
+    onUserPos={setUserPos} />
+  <RouteLegend />
+  <StopTimelineList route={mapRoute} selectedStopId={selectedStopId} onSelectStop={handleSelectStop} originStopId={routeAnalysis?.primary?.originStop?.id} destStopId={routeAnalysis?.primary?.destStop?.id} stopCounts={mapRoute?.stopCounts} userPos={userPos} />{user?.rol === 'estudiante' && bus?.route?.stops && <OptionalStopRequest key={bus.id + bus.route.tripId} user={user} bus={{
       ...bus,
       route: mapRoute
     }} remote={hasRemote} onUpdate={() => refresh.current()} />}<p className="xs muted">Recorrido orientativo sobre vías OSM. Conexiones punteadas: acceso por confirmar. No se muestran datos personales de pasajeros.</p></div>;

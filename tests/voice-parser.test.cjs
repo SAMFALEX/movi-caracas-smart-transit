@@ -15,6 +15,7 @@ function loadParser() {
     navigator: {},
     document: { createElement: () => ({}), getElementById: () => ({}) },
     React: {
+      memo: fn => fn,
       useState: v => [v, () => {}],
       useEffect: () => {},
       useRef: v => ({ current: v }),
