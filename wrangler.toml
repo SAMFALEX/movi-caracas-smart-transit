@@ -1,3 +1,7 @@
 ﻿name = "movi-caracas-smart-transit"
 compatibility_date = "2026-11-28"
 pages_build_output_dir = "dist"
+
+# Modo respaldo Whisper para /api/transcribe (descomentar al activar Workers AI en Cloudflare):
+# [ai]
+# binding = "AI"

@@ -140,7 +140,7 @@ td.wrapc{white-space:normal;min-width:160px}
 .kv dt{color:var(--muted);font-weight:600}.kv dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 
 /* mapa */
-.map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--map-bg)}
+.map{position:relative;isolation:isolate;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--map-bg)}
 .map .leaflet-container{background:var(--map-bg);font-family:var(--font)}
 .map-tools{position:absolute;z-index:500;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
 .map-tools button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:var(--shadow)}
@@ -1059,7 +1059,40 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 
 .cabin-demo-link{padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:12px}.cabin-camera>.btn{margin-bottom:8px}.cabin-demo-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
 
-.usb-panel{grid-column:1/-1;min-width:0}.usb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.usb-slot{display:grid;gap:9px;min-width:0}.usb-slot input,.usb-slot select{min-width:0;max-width:100%}.usb-slot select:first-child,.usb-slot input:first-child{flex:1}.usb-stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:#19171a;color:white}.usb-image,.usb-image video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.usb-line{position:absolute;width:100%;border-top:2px solid #35e6aa;color:white;text-shadow:0 1px 3px black;font:12px monospace}.usb-total{position:absolute;bottom:8px;left:8px;padding:4px 8px;background:#211b20dd;border-radius:6px}.usb-stage:fullscreen{margin:auto;width:min(100vw,177.78vh);height:min(100vh,56.25vw)}@media(max-width:700px){.usb-grid{grid-template-columns:1fr}}</style>
+.usb-panel{grid-column:1/-1;min-width:0}.usb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.usb-slot{display:grid;gap:9px;min-width:0}.usb-slot input,.usb-slot select{min-width:0;max-width:100%}.usb-slot select:first-child,.usb-slot input:first-child{flex:1}.usb-stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:#19171a;color:white}.usb-image,.usb-image video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.usb-line{position:absolute;width:100%;border-top:2px solid #35e6aa;color:white;text-shadow:0 1px 3px black;font:12px monospace}.usb-total{position:absolute;bottom:8px;left:8px;padding:4px 8px;background:#211b20dd;border-radius:6px}.usb-stage:fullscreen{margin:auto;width:min(100vw,177.78vh);height:min(100vh,56.25vw)}@media(max-width:700px){.usb-grid{grid-template-columns:1fr}}
+/* Barra de búsqueda y dictado por voz en el panel superior */
+.voice-wrap{position:relative;flex:1 1 320px;min-width:240px;max-width:520px}
+.voice-bar{display:flex;align-items:center;gap:8px;background:var(--surface,#FFFDFA);border:1.5px solid var(--line,#ECE1D7);border-radius:999px;padding:4px 6px 4px 14px;min-height:48px;transition:border-color .18s,box-shadow .18s}
+.voice-bar:focus-within{border-color:var(--brand,#8E1F33);box-shadow:0 0 0 3px rgba(142,31,51,.12)}
+.voice-bar.is-listening{border-color:var(--brand,#8E1F33);box-shadow:0 0 0 4px rgba(142,31,51,.16)}
+.voice-input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink,#2A1E1E);font:inherit;font-size:14px;outline:none;padding:6px 2px}
+.voice-input::placeholder{color:var(--muted,#7D6B66)}
+.voice-mic-btn,.voice-clear-btn{min-width:44px;min-height:44px;width:44px;height:44px;border-radius:999px;border:0;display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .12s,background .15s}
+.voice-mic-btn{background:var(--brand,#8E1F33);color:#FFF4EC}
+.voice-mic-btn:hover{filter:brightness(1.06)}
+.voice-mic-btn:active{transform:scale(.95)}
+.voice-mic-btn.active{background:#B91C1C;animation:voicePulse 1.3s infinite}
+.voice-mic-btn.busy{opacity:.7;cursor:wait}
+.voice-clear-btn{background:var(--sunk,#FBF6F0);color:var(--ink,#2A1E1E)}
+.voice-live-actions{display:flex;align-items:center;gap:6px}
+.voice-waves{display:inline-flex;align-items:center;gap:3px;height:18px;padding-inline:4px}
+.voice-waves i{display:block;width:3px;height:8px;border-radius:3px;background:var(--brand,#8E1F33);animation:voiceWave .75s ease-in-out infinite}
+.voice-waves i:nth-child(2){animation-delay:.15s;height:14px}
+.voice-waves i:nth-child(3){animation-delay:.3s;height:10px}
+.voice-feedback{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:1100;background:var(--surface,#FFFDFA);border:1px solid var(--line,#ECE1D7);border-radius:14px;padding:10px 12px;box-shadow:0 12px 28px rgba(42,30,30,.12);display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.voice-feedback.listening{border-color:var(--brand,#8E1F33);background:#FFF8F6}
+.voice-feedback.confirmed{border-color:#0F8B60;background:#F2FBF7}
+.voice-feedback.error{border-color:#DC2626;background:#FEF2F2;color:#991B1B}
+.voice-feedback.ambiguous{flex-direction:column;align-items:stretch;gap:8px}
+.voice-fix-btn{border:1px solid var(--line,#ECE1D7);background:#FFFDFA;color:var(--ink,#2A1E1E);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;min-height:34px}
+.voice-chips{display:flex;flex-wrap:wrap;gap:6px}
+.voice-chip{border:1px solid var(--brand,#8E1F33);background:var(--sunk,#FBF6F0);color:var(--brand,#8E1F33);border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:40px}
+.voice-chip:hover{background:var(--brand,#8E1F33);color:#FFF4EC}
+.voice-pin{background:#C49A4E!important;color:#2A1E1E!important}
+@keyframes voicePulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}70%{box-shadow:0 0 0 10px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
+@keyframes voiceWave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.25)}}
+@media(max-width:760px){.voice-wrap{order:4;flex-basis:100%;max-width:none}}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>window.react=window.React;</script>
@@ -2780,6 +2813,900 @@ function setUnitSeats(unitId, seats) {
   return n;
 }
 
+function setVoiceNavigation(nav) {
+  setState(s => ({ ...s, voiceNav: nav ? { ...nav, ts: Date.now() } : null }));
+}
+
+// ============ Intérprete inteligente de destinos (Español de Venezuela) ============
+const CARACAS_DESTINATIONS = [
+  { id: 'unc-ivic', nombre: 'Universidad Nacional de las Ciencias (UNC · IVIC)', municipio: 'Altos de Pipe', modo: 'ivic', lat: 10.3992, lng: -66.9745,
+    aliases: ['unc', 'universidad nacional de las ciencias', 'la unc', 'ivic', 'altos de pipe', 'campus ivic', 'campus'] },
+  { id: 'plaza-venezuela', nombre: 'Plaza Venezuela', municipio: 'Libertador', modo: 'ccs', lat: 10.4966, lng: -66.8851,
+    aliases: ['plaza venezuela', 'plaza vzla', 'plaza vnzla', 'zona rental', 'la previsora', 'los caobos'] },
+  { id: 'ucv', nombre: 'Ciudad Universitaria (UCV)', municipio: 'Libertador', modo: 'ccs', lat: 10.4896, lng: -66.8913,
+    aliases: ['ucv', 'ciudad universitaria', 'universidad central', 'hospital clinico', 'clinico'] },
+  { id: 'chacaito', nombre: 'Chacaíto', municipio: 'Chacao', modo: 'ccs', lat: 10.4914, lng: -66.8686,
+    aliases: ['chacaito', 'chacayto', 'el rosal', 'bulevar de sabana grande'] },
+  { id: 'chacao', nombre: 'Chacao', municipio: 'Chacao', modo: 'ccs', lat: 10.4959, lng: -66.8537,
+    aliases: ['chacao', 'municipio chacao', 'plaza bolivar de chacao', 'mercado de chacao'] },
+  { id: 'altamira', nombre: 'Altamira', municipio: 'Chacao', modo: 'ccs', lat: 10.4963, lng: -66.8490,
+    aliases: ['altamira', 'plaza altamira', 'plaza francia', 'la castellana'] },
+  { id: 'sambil-chacao', nombre: 'Centro Sambil Chacao', municipio: 'Chacao', modo: 'ccs', lat: 10.4898, lng: -66.8548,
+    aliases: ['sambil', 'sambil chacao', 'centro sambil'] },
+  { id: 'ccct', nombre: 'CCCT (Chuao)', municipio: 'Chacao / Baruta', modo: 'ccs', lat: 10.4847, lng: -66.8554,
+    aliases: ['ccct', 'centro comercial ciudad tamanaco', 'chuao', 'tamanaco'] },
+  { id: 'las-mercedes', nombre: 'Las Mercedes', municipio: 'Baruta', modo: 'ccs', lat: 10.4803, lng: -66.8595,
+    aliases: ['las mercedes', 'mercedes', 'tolon', 'paseo las mercedes'] },
+  { id: 'petare', nombre: 'Petare', municipio: 'Sucre', modo: 'ccs', lat: 10.4783, lng: -66.8034,
+    aliases: ['petare', 'redoma de petare', 'municipio sucre', 'palo verde'] },
+  { id: 'la-california', nombre: 'La California / Los Cortijos', municipio: 'Sucre', modo: 'ccs', lat: 10.4816, lng: -66.8195,
+    aliases: ['la california', 'california', 'los cortijos', 'cortijos', 'los ruices', 'parque del este', 'parque miranda'] },
+  { id: 'baruta', nombre: 'Baruta (Casco Central)', municipio: 'Baruta', modo: 'ccs', lat: 10.4337, lng: -66.8758,
+    aliases: ['baruta', 'municipio baruta', 'pueblo de baruta', 'prados del este', 'la trinidad'] },
+  { id: 'el-hatillo', nombre: 'El Hatillo', municipio: 'El Hatillo', modo: 'ccs', lat: 10.4242, lng: -66.8260,
+    aliases: ['el hatillo', 'hatillo', 'pueblo del hatillo', 'la boyera', 'el cigarral'] },
+  { id: 'libertador', nombre: 'Centro / Libertador (Capitolio · La Hoyada)', municipio: 'Libertador', modo: 'ccs', lat: 10.5061, lng: -66.9146,
+    aliases: ['libertador', 'municipio libertador', 'capitolio', 'la hoyada', 'el silencio', 'bellas artes', 'parque central'] },
+  { id: 'sabana-grande', nombre: 'Sabana Grande', municipio: 'Libertador', modo: 'ccs', lat: 10.4944, lng: -66.8768,
+    aliases: ['sabana grande', 'bulevar', 'el recreo', 'chacaíto'] },
+  { id: 'el-valle', nombre: 'El Valle / Los Próceres', municipio: 'Libertador', modo: 'ccs', lat: 10.4648, lng: -66.9056,
+    aliases: ['el valle', 'valle', 'los proceres', 'proceres', 'coche', 'la rinconada'] },
+  { id: 'catia', nombre: 'Catia / Propatria', municipio: 'Libertador', modo: 'ccs', lat: 10.5147, lng: -66.9436,
+    aliases: ['catia', 'propatria', 'plaza sucre', 'agua salud', 'perez bonalde'] },
+  { id: 'bello-monte', nombre: 'Bello Monte / Santa Mónica', municipio: 'Baruta', modo: 'ccs', lat: 10.4872, lng: -66.8769,
+    aliases: ['bello monte', 'colinas de bello monte', 'santa monica', 'los chaguaramos', 'chaguaramos'] },
+  { id: 'panamericana', nombre: 'Carretera Panamericana (Km 9 – Km 11)', municipio: 'Los Salias / IVIC', modo: 'ivic', lat: 10.4068, lng: -66.9611,
+    aliases: ['panamericana', 'km 9', 'kilometro 9', 'residencia', 'entrada del ivic', 'san antonio'] }
+];
+
+function stripAccents(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function phoneticKey(str) {
+  return stripAccents(str)
+    .replace(/\b(el|la|los|las|de|del|al|un|una|en)\b/g, ' ')
+    .replace(/qu/g, 'k')
+    .replace(/c(?=[ei])/g, 's')
+    .replace(/c/g, 'k')
+    .replace(/z/g, 's')
+    .replace(/v/g, 'b')
+    .replace(/ll/g, 'y')
+    .replace(/h/g, '')
+    .replace(/(.)\1+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .map(w => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w))
+    .join(' ');
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  const dp = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    let prev = i - 1;
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
+
+function similarity(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const maxLen = Math.max(a.length, b.length);
+  if (!maxLen) return 0;
+  return 1 - levenshtein(a, b) / maxLen;
+}
+
+function cleanNavigationIntent(raw) {
+  let s = stripAccents(raw);
+  const leadPatterns = [
+    /^(oye\s+movi|hola\s+movi|movi)\s+/i,
+    /^(por\s+favor|porfa|disculpa)\s+/i,
+    /^(quiero\s+ir|necesito\s+ir|voy|me\s+gustaria\s+ir|quisiera\s+ir)\s+(a|para|hasta|hacia)\s+/i,
+    /^(llevame|llevarme|llevanos|traeme)\s+(a|para|hasta|hacia)\s+/i,
+    /^(como\s+llego|como\s+voy|ruta|buscame\s+(?:una\s+)?ruta|buscar\s+(?:una\s+)?ruta|dime\s+la\s+ruta)\s+(a|para|hasta|hacia|de)\s+/i,
+    /^(ponme|pon|busca|buscar|muestrame|ir|vamos)\s+(a|para|hasta|hacia|en)?\s*/i,
+    /^(hacia|hasta|para|a)\s+/i
+  ];
+  for (let pass = 0; pass < 3; pass++) {
+    for (const re of leadPatterns) s = s.replace(re, '').trim();
+  }
+  s = s.replace(/\s+(por\s+favor|porfa|gracias)$/i, '').trim();
+  return s;
+}
+
+function extractOriginDestination(raw) {
+  const cleaned = cleanNavigationIntent(raw);
+  // Matches: "de Petare a Chacaito", "desde la UNC hasta Plaza Venezuela", "salgo de X voy para Y"
+  const m = cleaned.match(/^(?:salgo\s+)?(?:de|desde)\s+(.+?)\s+(?:a|hasta|para|hacia|voy\s+a|voy\s+para)\s+(.+)$/i);
+  if (m) {
+    return {
+      originRaw: cleanNavigationIntent(m[1]).replace(/^(el|la|los|las)\s+/i, '').trim(),
+      destRaw: cleanNavigationIntent(m[2]).replace(/^(el|la|los|las)\s+/i, '').trim()
+    };
+  }
+  return {
+    originRaw: null,
+    destRaw: cleaned.replace(/^(el|la|los|las)\s+/i, '').trim()
+  };
+}
+
+function buildDestinationCatalog(routes = []) {
+  const map = new Map();
+  const add = item => {
+    const k = stripAccents(item.nombre);
+    if (!k || map.has(k)) return;
+    map.set(k, item);
+  };
+
+  for (const r of routes) {
+    const stops = typeof routeStops === 'function' ? routeStops(r) : (r.paradas || r.stops || []);
+    for (const p of stops) {
+      if (!p || !p.nombre) continue;
+      const lat = p.lat, lng = p.lng ?? p.lon;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      add({
+        id: p.id || stripAccents(p.nombre),
+        stopId: p.id || null,
+        routeId: r.id || null,
+        routeName: r.nombre || '',
+        nombre: p.nombre,
+        tipo: 'parada',
+        modo: 'ivic',
+        lat,
+        lng,
+        aliases: [p.nombre, p.plus_code || '', p.id || ''].filter(Boolean)
+      });
+    }
+  }
+
+  const geo = typeof window !== 'undefined' ? window.UNC_GEO : null;
+  if (geo?.poi) {
+    for (const p of geo.poi) {
+      if (!p || !p[0]) continue;
+      add({
+        id: 'poi-' + stripAccents(p[0]).replace(/\s+/g, '-'),
+        nombre: p[0],
+        tipo: 'poi',
+        modo: 'ivic',
+        lat: p[1],
+        lng: p[2],
+        aliases: [p[0]]
+      });
+    }
+  }
+
+  for (const d of CARACAS_DESTINATIONS) add({ ...d, tipo: d.tipo || 'zona' });
+  return Array.from(map.values());
+}
+
+function scoreCandidate(queryRaw, item) {
+  const qNorm = stripAccents(queryRaw);
+  const qPhon = phoneticKey(queryRaw);
+  if (!qNorm) return 0;
+
+  const variants = [item.nombre, ...(item.aliases || [])].filter(Boolean);
+  let best = 0;
+  for (const v of variants) {
+    const vNorm = stripAccents(v);
+    const vPhon = phoneticKey(v);
+    if (!vNorm) continue;
+
+    if (qNorm === vNorm || (qPhon && qPhon === vPhon)) return 1.0;
+
+    if (vNorm.includes(qNorm) && qNorm.length >= 3) {
+      best = Math.max(best, 0.84 + Math.min(0.14, (qNorm.length / vNorm.length) * 0.14));
+    } else if (qNorm.includes(vNorm) && vNorm.length >= 3) {
+      best = Math.max(best, 0.82 + Math.min(0.12, (vNorm.length / qNorm.length) * 0.12));
+    }
+
+    if (vPhon && qPhon) {
+      if (vPhon.includes(qPhon) && qPhon.length >= 3) {
+        best = Math.max(best, 0.80 + Math.min(0.12, (qPhon.length / vPhon.length) * 0.12));
+      } else if (qPhon.includes(vPhon) && vPhon.length >= 3) {
+        best = Math.max(best, 0.78 + Math.min(0.10, (vPhon.length / qPhon.length) * 0.10));
+      }
+    }
+
+    const qTokens = qPhon ? qPhon.split(' ') : [];
+    const vTokens = vPhon ? vPhon.split(' ') : [];
+    if (qTokens.length && vTokens.length) {
+      let tokenHits = 0;
+      for (const qt of qTokens) {
+        let topT = 0;
+        for (const vt of vTokens) topT = Math.max(topT, similarity(qt, vt));
+        if (topT >= 0.78) tokenHits += topT;
+      }
+      const tokenScore = tokenHits / Math.max(qTokens.length, vTokens.length);
+      best = Math.max(best, tokenScore * 0.92);
+    }
+
+    best = Math.max(best, similarity(qNorm, vNorm) * 0.9, similarity(qPhon, vPhon) * 0.94);
+  }
+  return Number(best.toFixed(4));
+}
+
+function matchBestFromHypotheses(hypotheses, catalog) {
+  const list = (Array.isArray(hypotheses) ? hypotheses : [hypotheses]).filter(Boolean);
+  if (!list.length) return { matches: [], cleanQuery: '' };
+
+  const bestByItem = new Map();
+  let primaryClean = '';
+  list.forEach((hyp, idx) => {
+    const clean = cleanNavigationIntent(hyp).replace(/^(el|la|los|las)\s+/i, '').trim();
+    if (idx === 0) primaryClean = clean;
+    if (!clean) return;
+    const altPenalty = idx * 0.03;
+    for (const item of catalog) {
+      const s = Math.max(0, scoreCandidate(clean, item) - altPenalty);
+      const prev = bestByItem.get(item.id);
+      if (!prev || s > prev.score) bestByItem.set(item.id, { item, score: s, matchedQuery: clean });
+    }
+  });
+
+  const ranked = Array.from(bestByItem.values())
+    .filter(x => x.score >= 0.50)
+    .sort((a, b) => b.score - a.score);
+
+  return { matches: ranked, cleanQuery: primaryClean };
+}
+
+function parseDestinationVoice(hypothesesInput, routes = []) {
+  const hyps = (Array.isArray(hypothesesInput) ? hypothesesInput : [hypothesesInput])
+    .map(x => String(x || '').trim())
+    .filter(Boolean);
+  if (!hyps.length) {
+    return { status: 'empty', error: 'No te escuché bien, intenta de nuevo.' };
+  }
+
+  const catalog = buildDestinationCatalog(routes);
+  const firstSplit = extractOriginDestination(hyps[0]);
+  let originMatch = null;
+  if (firstSplit.originRaw) {
+    const oRes = matchBestFromHypotheses([firstSplit.originRaw], catalog);
+    originMatch = oRes.matches[0]?.item || {
+      id: 'origin-custom',
+      nombre: firstSplit.originRaw,
+      tipo: 'geocoder',
+      modo: 'ccs'
+    };
+  }
+
+  const destHyps = hyps.map(h => extractOriginDestination(h).destRaw).filter(Boolean);
+  const { matches, cleanQuery } = matchBestFromHypotheses(destHyps.length ? destHyps : hyps, catalog);
+  const queryText = firstSplit.destRaw || cleanQuery || hyps[0];
+
+  if (!matches.length) {
+    return {
+      status: 'fallback',
+      raw: hyps[0],
+      query: queryText,
+      origin: originMatch,
+      destination: {
+        id: 'geocoder-' + stripAccents(queryText).replace(/\s+/g, '-'),
+        nombre: queryText,
+        tipo: 'geocoder',
+        modo: 'ccs',
+        query: queryText
+      },
+      candidates: []
+    };
+  }
+
+  const top = matches[0];
+  const second = matches[1];
+  const closeRunnerUps = matches
+    .slice(0, 3)
+    .filter(m => top.score - m.score <= 0.11 && m.score >= 0.52);
+
+  if (top.score >= 0.70 && (!second || top.score - second.score >= 0.12 || top.score >= 0.95)) {
+    return {
+      status: 'confirmed',
+      raw: hyps[0],
+      query: queryText,
+      score: top.score,
+      origin: originMatch,
+      destination: top.item,
+      candidates: []
+    };
+  }
+
+  if (closeRunnerUps.length >= 2) {
+    return {
+      status: 'ambiguous',
+      raw: hyps[0],
+      query: queryText,
+      origin: originMatch,
+      destination: top.item,
+      candidates: closeRunnerUps.map(c => c.item)
+    };
+  }
+
+  if (top.score >= 0.54) {
+    return {
+      status: 'confirmed',
+      raw: hyps[0],
+      query: queryText,
+      score: top.score,
+      origin: originMatch,
+      destination: top.item,
+      candidates: []
+    };
+  }
+
+  return {
+    status: 'fallback',
+    raw: hyps[0],
+    query: queryText,
+    origin: originMatch,
+    destination: {
+      id: 'geocoder-' + stripAccents(queryText).replace(/\s+/g, '-'),
+      nombre: queryText,
+      tipo: 'geocoder',
+      modo: 'ccs',
+      query: queryText
+    },
+    candidates: []
+  };
+}
+
+const destinationParser = {
+  parse: parseDestinationVoice,
+  cleanIntent: cleanNavigationIntent,
+  extractOriginDestination,
+  buildCatalog: buildDestinationCatalog,
+  stripAccents,
+  phoneticKey,
+  levenshtein
+};
+
+// ============ Motor híbrido de captura de voz (Web Speech API + MediaRecorder Whisper fallback) ============
+function playVoiceCue(type) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(type === 'start' ? 35 : [25, 40, 25]);
+    }
+    const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+    if (!AC) return;
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = type === 'start' ? 660 : 520;
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+    setTimeout(() => ctx.close?.().catch(() => {}), 260);
+  } catch {
+    // El audio de confirmación es opcional
+  }
+}
+
+function mapSpeechError(code) {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+    case 'PermissionDeniedError':
+      return 'Permiso de micrófono denegado. Habilítalo en el navegador para dictar tu destino.';
+    case 'audio-capture':
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return 'No se encontró un micrófono conectado en este dispositivo.';
+    case 'network':
+      return 'Sin conexión para reconocer la voz. Revisa tu red o escribe tu destino.';
+    case 'no-speech':
+    case 'empty':
+      return 'No te escuché bien, intenta de nuevo.';
+    case 'aborted':
+      return '';
+    default:
+      return 'No se pudo procesar el audio. Intenta dictar de nuevo o escribe tu destino.';
+  }
+}
+
+function releaseMediaStream(stream) {
+  if (!stream) return;
+  try {
+    stream.getTracks().forEach(track => {
+      try { track.stop(); } catch {}
+    });
+  } catch {}
+}
+
+function getSpeechRecognitionCtor() {
+  if (typeof window === 'undefined') return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+const voiceService = {
+  supportsWebSpeech() {
+    return Boolean(getSpeechRecognitionCtor());
+  },
+  supportsMediaRecorder() {
+    return Boolean(
+      typeof navigator !== 'undefined' &&
+      navigator.mediaDevices?.getUserMedia &&
+      typeof MediaRecorder !== 'undefined'
+    );
+  },
+  async transcribeAudioBlob(blob) {
+    const fd = new FormData();
+    fd.append('audio', blob, 'dictado.webm');
+    fd.append('language', 'es');
+    const res = await fetch('/api/transcribe', { method: 'POST', body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'El endpoint de transcripción no está disponible en este entorno.');
+    }
+    return String(data.text || '').trim();
+  }
+};
+
+function useVoiceNavigation({ routes = [], onResolved } = {}) {
+  const [status, setStatus] = useState('idle'); // idle | listening | processing | confirmed | ambiguous | error
+  const [interimText, setInterimText] = useState('');
+  const [queryText, setQueryText] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [result, setResult] = useState(null);
+
+  const recRef = useRef(null);
+  const recorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const silenceTimerRef = useRef(null);
+  const listeningRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  const clearTimers = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }, []);
+
+  const cleanupCapture = useCallback(() => {
+    listeningRef.current = false;
+    clearTimers();
+    if (recRef.current) {
+      try { recRef.current.onresult = null; recRef.current.onerror = null; recRef.current.onend = null; recRef.current.abort(); } catch {}
+      recRef.current = null;
+    }
+    if (recorderRef.current) {
+      try {
+        if (recorderRef.current.state !== 'inactive') recorderRef.current.stop();
+      } catch {}
+      recorderRef.current = null;
+    }
+    releaseMediaStream(streamRef.current);
+    streamRef.current = null;
+  }, [clearTimers]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupCapture();
+    };
+  }, [cleanupCapture]);
+
+  const resolveHypotheses = useCallback((hyps) => {
+    if (!mountedRef.current) return;
+    setStatus('processing');
+    const parsed = destinationParser.parse(hyps, routes);
+    if (parsed.status === 'empty') {
+      setStatus('error');
+      setErrorMsg(parsed.error);
+      return;
+    }
+    setResult(parsed);
+    if (parsed.destination?.nombre) {
+      setQueryText(parsed.destination.nombre);
+    }
+    if (parsed.status === 'ambiguous') {
+      setStatus('ambiguous');
+      setErrorMsg('');
+    } else {
+      setStatus('confirmed');
+      setErrorMsg('');
+      onResolved?.(parsed);
+    }
+  }, [routes, onResolved]);
+
+  const confirmCandidate = useCallback((candidate) => {
+    const next = {
+      ...(result || {}),
+      status: 'confirmed',
+      destination: candidate,
+      candidates: []
+    };
+    setResult(next);
+    setQueryText(candidate.nombre);
+    setStatus('confirmed');
+    setErrorMsg('');
+    onResolved?.(next);
+  }, [result, onResolved]);
+
+  const stopListening = useCallback(() => {
+    clearTimers();
+    if (recRef.current) {
+      try { recRef.current.stop(); } catch {}
+    }
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      try { recorderRef.current.stop(); } catch {}
+    }
+    playVoiceCue('end');
+  }, [clearTimers]);
+
+  const cancelListening = useCallback(() => {
+    cleanupCapture();
+    if (!mountedRef.current) return;
+    setInterimText('');
+    setStatus('idle');
+    setErrorMsg('');
+  }, [cleanupCapture]);
+
+  const startRecorderFallback = useCallback(async () => {
+    if (!voiceService.supportsMediaRecorder()) {
+      setStatus('error');
+      setErrorMsg('Tu navegador no soporta dictado por voz. Escribe tu destino en la barra.');
+      return;
+    }
+    cleanupCapture();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { noiseSuppression: true, echoCancellation: true, autoGainControl: true },
+        video: false
+      });
+      if (!mountedRef.current) {
+        releaseMediaStream(stream);
+        return;
+      }
+      streamRef.current = stream;
+      const chunks = [];
+      const mr = new MediaRecorder(stream);
+      recorderRef.current = mr;
+      setStatus('listening');
+      setErrorMsg('');
+      setInterimText('Escuchando audio (modo alta precisión)…');
+      playVoiceCue('start');
+
+      mr.ondataavailable = ev => { if (ev.data?.size > 0) chunks.push(ev.data); };
+      mr.onstop = async () => {
+        releaseMediaStream(stream);
+        streamRef.current = null;
+        recorderRef.current = null;
+        if (!mountedRef.current) return;
+        const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+        if (!blob.size) {
+          setStatus('error');
+          setErrorMsg(mapSpeechError('empty'));
+          return;
+        }
+        setStatus('processing');
+        setInterimText('');
+        try {
+          const text = await voiceService.transcribeAudioBlob(blob);
+          if (!text) {
+            setStatus('error');
+            setErrorMsg(mapSpeechError('empty'));
+            return;
+          }
+          resolveHypotheses([text]);
+        } catch (err) {
+          setStatus('error');
+          setErrorMsg(err?.message || 'No se pudo transcribir el audio.');
+        }
+      };
+      mr.start();
+      silenceTimerRef.current = setTimeout(() => {
+        if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+          stopListening();
+        }
+      }, 6500);
+    } catch (err) {
+      cleanupCapture();
+      setStatus('error');
+      setErrorMsg(mapSpeechError(err?.name || 'permission'));
+    }
+  }, [cleanupCapture, resolveHypotheses, stopListening]);
+
+  const startListening = useCallback((langIndex = 0) => {
+    const langs = ['es-VE', 'es-419', 'es-ES'];
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      startRecorderFallback();
+      return;
+    }
+    cleanupCapture();
+    try {
+      const rec = new Ctor();
+      recRef.current = rec;
+      rec.lang = langs[langIndex] || 'es-VE';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 3;
+
+      let latestFinalHyps = [];
+      let latestInterim = '';
+      let hadResult = false;
+
+      const armSilenceCutoff = (ms = 2600) => {
+        clearTimers();
+        silenceTimerRef.current = setTimeout(() => {
+          try { rec.stop(); } catch {}
+        }, ms);
+      };
+
+      rec.onstart = () => {
+        if (!mountedRef.current) return;
+        listeningRef.current = true;
+        setStatus('listening');
+        setErrorMsg('');
+        setInterimText('');
+        playVoiceCue('start');
+        armSilenceCutoff(4500);
+      };
+
+      rec.onresult = ev => {
+        if (!mountedRef.current) return;
+        hadResult = true;
+        armSilenceCutoff(2400);
+        const finals = [];
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          if (res.isFinal) {
+            for (let a = 0; a < res.length; a++) {
+              if (res[a]?.transcript) finals.push(res[a].transcript.trim());
+            }
+          } else {
+            interim += res[0]?.transcript || '';
+          }
+        }
+        if (interim) {
+          latestInterim = interim.trim();
+          setInterimText(latestInterim);
+        }
+        if (finals.length) latestFinalHyps = finals;
+      };
+
+      rec.onerror = ev => {
+        clearTimers();
+        if (!mountedRef.current) return;
+        if (ev.error === 'language-not-supported' && langIndex + 1 < langs.length) {
+          startListening(langIndex + 1);
+          return;
+        }
+        if (ev.error === 'network' && voiceService.supportsMediaRecorder()) {
+          startRecorderFallback();
+          return;
+        }
+        const msg = mapSpeechError(ev.error);
+        cleanupCapture();
+        if (msg) {
+          setStatus('error');
+          setErrorMsg(msg);
+        } else {
+          setStatus('idle');
+        }
+      };
+
+      rec.onend = () => {
+        const wasListening = listeningRef.current;
+        listeningRef.current = false;
+        clearTimers();
+        recRef.current = null;
+        if (!mountedRef.current) return;
+        playVoiceCue('end');
+        setInterimText('');
+        if (latestFinalHyps.length) {
+          resolveHypotheses(latestFinalHyps);
+        } else if (hadResult && latestInterim) {
+          resolveHypotheses([latestInterim]);
+        } else if (wasListening) {
+          setStatus('error');
+          setErrorMsg(mapSpeechError('empty'));
+        }
+      };
+
+      rec.start();
+    } catch {
+      startRecorderFallback();
+    }
+  }, [cleanupCapture, clearTimers, resolveHypotheses, startRecorderFallback]);
+
+  const submitManualQuery = useCallback((text) => {
+    const clean = String(text || '').trim();
+    if (!clean) {
+      setStatus('idle');
+      setResult(null);
+      setErrorMsg('');
+      return;
+    }
+    resolveHypotheses([clean]);
+  }, [resolveHypotheses]);
+
+  const resetVoice = useCallback(() => {
+    cleanupCapture();
+    setStatus('idle');
+    setInterimText('');
+    setQueryText('');
+    setErrorMsg('');
+    setResult(null);
+  }, [cleanupCapture]);
+
+  return {
+    status,
+    interimText,
+    queryText,
+    setQueryText,
+    errorMsg,
+    result,
+    startListening,
+    stopListening,
+    cancelListening,
+    confirmCandidate,
+    submitManualQuery,
+    resetVoice
+  };
+}
+
+// ============ Barra superior de búsqueda y dictado por voz ============
+function VoiceSearchBar({ routes, viewKey, onNavigate }) {
+  const inputRef = useRef(null);
+  const voice = useVoiceNavigation({
+    routes,
+    onResolved: parsed => onNavigate?.(parsed)
+  });
+
+  // Cancela escucha pendiente al cambiar de vista (evita conflictos con otros permisos)
+  useEffect(() => {
+    voice.cancelListening();
+  }, [viewKey]);
+
+  const handleSubmit = e => {
+    e.preventDefault();
+    voice.submitManualQuery(voice.queryText);
+  };
+
+  const handleCorrect = () => {
+    voice.cancelListening();
+    voice.setQueryText('');
+    onNavigate?.(null);
+    setTimeout(() => inputRef.current?.focus(), 20);
+  };
+
+  const isListening = voice.status === 'listening';
+  const isProcessing = voice.status === 'processing';
+
+  return (
+    <div className="voice-wrap">
+      <form className={'voice-bar ' + (isListening ? 'is-listening' : '')} onSubmit={handleSubmit} role="search" aria-label="Buscar o dictar destino">
+        <Ic n="Search" s={17} />
+        <input
+          ref={inputRef}
+          type="search"
+          className="voice-input"
+          value={isListening ? (voice.interimText || 'Escuchando… di tu destino') : voice.queryText}
+          readOnly={isListening}
+          onChange={e => voice.setQueryText(e.target.value)}
+          placeholder="¿A dónde vas? Escribe o dicta tu destino..."
+          aria-label="¿A dónde vas? Escribe o dicta tu destino"
+        />
+        {isListening ? (
+          <div className="voice-live-actions">
+            <span className="voice-waves" aria-hidden="true"><i /><i /><i /></span>
+            <button
+              type="button"
+              className="voice-mic-btn active"
+              onClick={voice.stopListening}
+              aria-label="Detener dictado"
+              title="Detener"
+            >
+              <Ic n="Square" s={16} />
+            </button>
+            <button
+              type="button"
+              className="voice-clear-btn"
+              onClick={voice.cancelListening}
+              aria-label="Cancelar dictado"
+              title="Cancelar"
+            >
+              <Ic n="X" s={16} />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={'voice-mic-btn' + (isProcessing ? ' busy' : '')}
+            disabled={isProcessing}
+            onClick={() => voice.startListening(0)}
+            aria-label="Dictar destino por voz"
+            title="Dictar destino por voz"
+          >
+            <Ic n={isProcessing ? 'Loader' : 'Mic'} s={18} />
+          </button>
+        )}
+      </form>
+
+      {isListening && voice.interimText && (
+        <div className="voice-feedback listening" role="status" aria-live="polite">
+          <span>Escuchando:</span> <strong>“{voice.interimText}”</strong>
+        </div>
+      )}
+
+      {isProcessing && (
+        <div className="voice-feedback processing" role="status" aria-live="polite">
+          Resolviendo destino en Caracas / IVIC…
+        </div>
+      )}
+
+      {voice.status === 'confirmed' && voice.result?.destination && (
+        <div className="voice-feedback confirmed" role="status" aria-live="polite">
+          <div className="grow">
+            <Ic n="Navigation" s={14} />{' '}
+            <span>
+              {voice.result.origin
+                ? <>De <strong>{voice.result.origin.nombre}</strong> a </>
+                : 'Llevándote a: '}
+              <strong>{voice.result.destination.nombre}</strong>
+            </span>
+          </div>
+          <button type="button" className="voice-fix-btn" onClick={handleCorrect}>
+            Corregir
+          </button>
+        </div>
+      )}
+
+      {voice.status === 'ambiguous' && voice.result?.candidates?.length > 0 && (
+        <div className="voice-feedback ambiguous" role="status" aria-live="polite">
+          <span className="xs muted">¿A cuál de estos destinos te diriges?</span>
+          <div className="voice-chips">
+            {voice.result.candidates.map(c => (
+              <button
+                key={c.id}
+                type="button"
+                className="voice-chip"
+                onClick={() => voice.confirmCandidate(c)}
+              >
+                {c.nombre}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {voice.status === 'error' && voice.errorMsg && (
+        <div className="voice-feedback error" role="alert">
+          <span>{voice.errorMsg}</span>
+          <button type="button" className="voice-fix-btn" onClick={() => voice.startListening(0)}>
+            Reintentar
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ============ Componentes comunes y mapa ============
 const LR=window.LucideReact||{};
 function Ic({n,s=18,c}){const C=LR[n]||LR.Circle;return C?<C size={s} color={c} strokeWidth={2.1} aria-hidden="true"/>:null;}
@@ -2846,6 +3773,7 @@ const KEY_LABELS=['Administración','Biblioteca "Marcel Roche"','Comedor IVIC','
 
 function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followInit=false,compact,route=null,fleet=null,onPickUnit}){
   const el=useRef(null),mapRef=useRef(null),busRef=useRef(null),trailRef=useRef(null),ccsRef=useRef(null),styled=useRef([]),routeLayer=useRef(null),routeFit=useRef(null);
+  const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null);
   const [mode,setMode]=useState(initialMode);const modeRef=useRef(initialMode);modeRef.current=mode;const syncRef=useRef(null);const [follow,setFollow]=useState(followInit);
   useEffect(()=>{
     const map=L.map(el.current,{zoomControl:false,zoomAnimation:false,minZoom:11,maxZoom:19,attributionControl:true,preferCanvas:false,zoomSnap:.25});
@@ -2900,6 +3828,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       busRef.current=null;
       routeLayer.current=null;
       routeFit.current=null;
+      voiceLayerRef.current=null;
       map.stop();
       map.remove();
       styled.current=[];
@@ -2941,6 +3870,45 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
     }
     return () => layer.remove();
   }, [fleet, onPickUnit]);
+  useEffect(()=>{
+    const map=mapRef.current;
+    if(!map)return;
+    if(voiceLayerRef.current){voiceLayerRef.current.remove();voiceLayerRef.current=null;}
+    const dest=voiceNav?.destination;
+    if(!dest)return;
+    const targetMode=dest.modo==='ccs'?'ccs':'ivic';
+    if(modeRef.current!==targetMode)setMode(targetMode);
+    setFollow(false);
+    const layer=L.layerGroup().addTo(map);
+    voiceLayerRef.current=layer;
+    const placePin=(lat,lng,label)=>{
+      if(!mapRef.current)return;
+      const m=L.marker([lat,lng],{pane:'stops',icon:L.divIcon({className:'route-endpoint-icon',iconSize:[34,42],iconAnchor:[17,40],html:'<span class="route-pin voice-pin"><b>★</b></span>'})}).addTo(layer);
+      const txt=document.createElement('span');
+      txt.textContent=(voiceNav.origin?voiceNav.origin.nombre+' → ':'')+label;
+      m.bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-36],className:'tt'});
+      map.setView([lat,lng],targetMode==='ccs'?14:17,{animate:true});
+    };
+    if(Number.isFinite(dest.lat)&&Number.isFinite(dest.lng)){
+      setTimeout(()=>placePin(dest.lat,dest.lng,dest.nombre),60);
+    }else if(dest.tipo==='geocoder'&&dest.query&&navigator.onLine){
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4500);
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ve&q='+encodeURIComponent(dest.query+', Caracas, Venezuela'),{signal:ac.signal})
+        .then(r=>r.ok?r.json():[])
+        .then(arr=>{
+          const hit=arr?.[0];
+          if(hit&&Number.isFinite(Number(hit.lat))&&Number.isFinite(Number(hit.lon))){
+            placePin(Number(hit.lat),Number(hit.lon),dest.nombre);
+          }else{
+            toast('No se encontró "'+dest.nombre+'" en el mapa local.','warn');
+          }
+        })
+        .catch(()=>{})
+        .finally(()=>clearTimeout(tm));
+      return ()=>{clearTimeout(tm);ac.abort();layer.remove();};
+    }
+    return ()=>layer.remove();
+  },[voiceNav?.ts]);
   return(<div className="map" style={{height}}>
     <div ref={el} style={{position:'absolute',inset:0}}/>
     <div className="map-tools">
@@ -3229,6 +4197,10 @@ function ActivePassengerTripCard({ user }) {
   const route = trip && st.routes.find(r => r.id === trip.ruta_id);
   const stops = route ? routeStops(route) : [];
   const [selectedStop, setSelectedStop] = useState("");
+  useEffect(() => {
+    const vStop = st.voiceNav?.destination?.stopId;
+    if (vStop && stops.some(s => s.id === vStop)) setSelectedStop(vStop);
+  }, [st.voiceNav?.ts, stops.length]);
   useEffect(() => {
     if (trip?.parada_destino_id) setSelectedStop(trip.parada_destino_id);
     else if (stops.length && !selectedStop) setSelectedStop(stops[stops.length - 1].id);
@@ -4582,11 +5554,12 @@ function App() {
     history.replaceState(null, '', v ? '#' + v : location.pathname);
   };
   const online = useOnline();
+  const routes = useStore(s => s.routes);
   return <><header className="top"><div className="top-in"><button className="brand" onClick={() => go(null)} style={{
           border: 0,
           background: 'none',
           textAlign: 'left'
-        }} aria-label="Inicio"><Logo size={34} /><div className="wm"><span>Movi</span><span>Caracas</span></div><div className="bsub"><b>Piloto UNC</b><small>Campus IVIC</small></div></button><span className="pill-online"><span className="dot" />{online ? 'En línea' : 'Sin conexión'}</span><nav className="seg" style={{
+        }} aria-label="Inicio"><Logo size={34} /><div className="wm"><span>Movi</span><span>Caracas</span></div><div className="bsub"><b>Piloto UNC</b><small>Campus IVIC</small></div></button><span className="pill-online"><span className="dot" />{online ? 'En línea' : 'Sin conexión'}</span><VoiceSearchBar routes={routes} viewKey={view} onNavigate={setVoiceNavigation} /><nav className="seg" style={{
           marginLeft: 'auto'
         }}>{Object.entries(VIEWS).map(([k, v]) => <button key={k} aria-pressed={view === k} onClick={() => go(k)}><Ic n={v.icon} s={16} /><span className="seg-lbl">{v.label}</span></button>)}</nav></div></header><main className="page" ref={pageRef}>{!view && <Start go={go} />} {view === 'estudiante' && <PassengerApp />}{view === 'conductor' && <UnitApp />}<p className="foot">Movi Caracas · Prueba piloto UNC · Mapa © colaboradores de OpenStreetMap. QR y accesos de demostración; sin autenticación institucional todavía.</p></main><nav className="bnav">{[[null, 'Home', 'Inicio'], ['estudiante', 'QrCode', 'Mi pase'], ['conductor', 'Bus', 'Conductor']].map(([k, i, l]) => <button key={l} aria-pressed={view === k} onClick={() => go(k)}><Ic n={i} /><span>{l}</span></button>)}</nav><Toasts /></>;
 }

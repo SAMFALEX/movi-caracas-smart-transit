@@ -64,6 +64,7 @@ const KEY_LABELS=['Administración','Biblioteca "Marcel Roche"','Comedor IVIC','
 
 function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followInit=false,compact,route=null,fleet=null,onPickUnit}){
   const el=useRef(null),mapRef=useRef(null),busRef=useRef(null),trailRef=useRef(null),ccsRef=useRef(null),styled=useRef([]),routeLayer=useRef(null),routeFit=useRef(null);
+  const voiceNav=useStore(s=>s.voiceNav),voiceLayerRef=useRef(null);
   const [mode,setMode]=useState(initialMode);const modeRef=useRef(initialMode);modeRef.current=mode;const syncRef=useRef(null);const [follow,setFollow]=useState(followInit);
   useEffect(()=>{
     const map=L.map(el.current,{zoomControl:false,zoomAnimation:false,minZoom:11,maxZoom:19,attributionControl:true,preferCanvas:false,zoomSnap:.25});
@@ -118,6 +119,7 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
       busRef.current=null;
       routeLayer.current=null;
       routeFit.current=null;
+      voiceLayerRef.current=null;
       map.stop();
       map.remove();
       styled.current=[];
@@ -159,6 +161,45 @@ function MapView({height=360,live,trail,unitId,initialMode='ivic',follow:followI
     }
     return () => layer.remove();
   }, [fleet, onPickUnit]);
+  useEffect(()=>{
+    const map=mapRef.current;
+    if(!map)return;
+    if(voiceLayerRef.current){voiceLayerRef.current.remove();voiceLayerRef.current=null;}
+    const dest=voiceNav?.destination;
+    if(!dest)return;
+    const targetMode=dest.modo==='ccs'?'ccs':'ivic';
+    if(modeRef.current!==targetMode)setMode(targetMode);
+    setFollow(false);
+    const layer=L.layerGroup().addTo(map);
+    voiceLayerRef.current=layer;
+    const placePin=(lat,lng,label)=>{
+      if(!mapRef.current)return;
+      const m=L.marker([lat,lng],{pane:'stops',icon:L.divIcon({className:'route-endpoint-icon',iconSize:[34,42],iconAnchor:[17,40],html:'<span class="route-pin voice-pin"><b>★</b></span>'})}).addTo(layer);
+      const txt=document.createElement('span');
+      txt.textContent=(voiceNav.origin?voiceNav.origin.nombre+' → ':'')+label;
+      m.bindTooltip(txt,{permanent:true,direction:'top',offset:[0,-36],className:'tt'});
+      map.setView([lat,lng],targetMode==='ccs'?14:17,{animate:true});
+    };
+    if(Number.isFinite(dest.lat)&&Number.isFinite(dest.lng)){
+      setTimeout(()=>placePin(dest.lat,dest.lng,dest.nombre),60);
+    }else if(dest.tipo==='geocoder'&&dest.query&&navigator.onLine){
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4500);
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ve&q='+encodeURIComponent(dest.query+', Caracas, Venezuela'),{signal:ac.signal})
+        .then(r=>r.ok?r.json():[])
+        .then(arr=>{
+          const hit=arr?.[0];
+          if(hit&&Number.isFinite(Number(hit.lat))&&Number.isFinite(Number(hit.lon))){
+            placePin(Number(hit.lat),Number(hit.lon),dest.nombre);
+          }else{
+            toast('No se encontró "'+dest.nombre+'" en el mapa local.','warn');
+          }
+        })
+        .catch(()=>{})
+        .finally(()=>clearTimeout(tm));
+      return ()=>{clearTimeout(tm);ac.abort();layer.remove();};
+    }
+    return ()=>layer.remove();
+  },[voiceNav?.ts]);
   return(<div className="map" style={{height}}>
     <div ref={el} style={{position:'absolute',inset:0}}/>
     <div className="map-tools">

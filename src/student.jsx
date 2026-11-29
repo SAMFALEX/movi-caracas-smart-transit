@@ -265,6 +265,10 @@ function ActivePassengerTripCard({ user }) {
   const stops = route ? routeStops(route) : [];
   const [selectedStop, setSelectedStop] = useState("");
   useEffect(() => {
+    const vStop = st.voiceNav?.destination?.stopId;
+    if (vStop && stops.some(s => s.id === vStop)) setSelectedStop(vStop);
+  }, [st.voiceNav?.ts, stops.length]);
+  useEffect(() => {
     if (trip?.parada_destino_id) setSelectedStop(trip.parada_destino_id);
     else if (stops.length && !selectedStop) setSelectedStop(stops[stops.length - 1].id);
   }, [trip?.id, trip?.parada_destino_id, stops.length]);

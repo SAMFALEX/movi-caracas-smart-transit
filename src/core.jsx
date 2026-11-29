@@ -1480,3 +1480,7 @@ function setUnitSeats(unitId, seats) {
   }));
   return n;
 }
+
+function setVoiceNavigation(nav) {
+  setState(s => ({ ...s, voiceNav: nav ? { ...nav, ts: Date.now() } : null }));
+}

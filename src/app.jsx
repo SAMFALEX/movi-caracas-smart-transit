@@ -34,11 +34,12 @@ function App() {
     history.replaceState(null, '', v ? '#' + v : location.pathname);
   };
   const online = useOnline();
+  const routes = useStore(s => s.routes);
   return <><header className="top"><div className="top-in"><button className="brand" onClick={() => go(null)} style={{
           border: 0,
           background: 'none',
           textAlign: 'left'
-        }} aria-label="Inicio"><Logo size={34} /><div className="wm"><span>Movi</span><span>Caracas</span></div><div className="bsub"><b>Piloto UNC</b><small>Campus IVIC</small></div></button><span className="pill-online"><span className="dot" />{online ? 'En línea' : 'Sin conexión'}</span><nav className="seg" style={{
+        }} aria-label="Inicio"><Logo size={34} /><div className="wm"><span>Movi</span><span>Caracas</span></div><div className="bsub"><b>Piloto UNC</b><small>Campus IVIC</small></div></button><span className="pill-online"><span className="dot" />{online ? 'En línea' : 'Sin conexión'}</span><VoiceSearchBar routes={routes} viewKey={view} onNavigate={setVoiceNavigation} /><nav className="seg" style={{
           marginLeft: 'auto'
         }}>{Object.entries(VIEWS).map(([k, v]) => <button key={k} aria-pressed={view === k} onClick={() => go(k)}><Ic n={v.icon} s={16} /><span className="seg-lbl">{v.label}</span></button>)}</nav></div></header><main className="page" ref={pageRef}>{!view && <Start go={go} />} {view === 'estudiante' && <PassengerApp />}{view === 'conductor' && <UnitApp />}<p className="foot">Movi Caracas · Prueba piloto UNC · Mapa © colaboradores de OpenStreetMap. QR y accesos de demostración; sin autenticación institucional todavía.</p></main><nav className="bnav">{[[null, 'Home', 'Inicio'], ['estudiante', 'QrCode', 'Mi pase'], ['conductor', 'Bus', 'Conductor']].map(([k, i, l]) => <button key={l} aria-pressed={view === k} onClick={() => go(k)}><Ic n={i} /><span>{l}</span></button>)}</nav><Toasts /></>;
 }
