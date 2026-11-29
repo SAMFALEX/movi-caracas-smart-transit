@@ -1502,10 +1502,16 @@ const QR_WINDOW = 30; // compatibilidad con pases MUNC1 anteriores
 const qrWindow = (ts = Date.now()) => Math.floor(ts / 1000 / QR_WINDOW);
 const credentialId = u => 'UNC-' + b64u(sha256(utf8('UNC|' + normCed(u.cedula))).slice(0, 12));
 function makeToken(u) {
-  const body = b64u(utf8(JSON.stringify({
+  const payload = {
     v: 2,
     i: credentialId(u)
-  })));
+  };
+  const fn = fullName(u);
+  const ced = normCed(u.cedula);
+  if (fn) payload.n = fn;
+  if (ced) payload.c = ced;
+  if (u.rol) payload.r = u.rol;
+  const body = b64u(utf8(JSON.stringify(payload)));
   return 'MUNC2.' + body + '.' + b64u(hmac(DEMO_KEY, body).slice(0, 16));
 }
 function readToken(text, ts = Date.now()) {
@@ -1628,7 +1634,7 @@ async function loginEmail(correo, password, roles) {
     msg: 'Correo o contraseña incorrectos.'
   };
   const p = padronFind(st, u.cedula);
-  if (st.padron.length && (!p || !p.activo)) return {
+  if (p && !p.activo) return {
     ok: false,
     msg: 'Tu registro no está activo en la base UNC.'
   };
@@ -2027,11 +2033,7 @@ function registerUser(data) {
   let pad = null;
   if (st.padron.length) {
     pad = padronFind(st, ced);
-    if (!pad) return {
-      ok: false,
-      msg: 'Esa cédula no aparece en la base de datos de la UNC cargada por Administración.'
-    };
-    if (!pad.activo) return {
+    if (pad && !pad.activo) return {
       ok: false,
       msg: 'La UNC reporta esa cédula como inactiva. Consulta con Control de Estudios.'
     };
@@ -2138,16 +2140,25 @@ function validateScan(text, {
   if (local?.inactivo) return record({
     ...base, resultado: 'no_autorizado', motivo: 'Cuenta inactiva en este dispositivo.'
   });
-  if (st.padron.length && (!pad || !pad.activo)) return record({
+  if (pad && !pad.activo) return record({
     ...base,
     resultado: 'no_autorizado',
-    motivo: pad ? 'Persona inactiva en la base UNC.' : 'El pase no está en la base UNC cargada.'
+    motivo: 'Persona inactiva en la base UNC.'
   });
-  const u = pad || local;
+  const u = pad || local || (r.version === 2 ? {
+    id: r.p.i,
+    nombres: r.p.n || 'Pasajero piloto',
+    apellidos: '',
+    cedula: r.p.c || r.p.i,
+    rol: r.p.r || 'estudiante',
+    carrera: '',
+    carnet: '',
+    semestre: ''
+  } : null);
   if (!u) return record({
     ...base,
     resultado: 'no_autorizado',
-    motivo: 'Pase desconocido: carga el padrón UNC o registra a la persona en este dispositivo.'
+    motivo: 'Pase desconocido: actualiza el QR desde tu sesión.'
   });
   const info = {
     userId: local?.id || r.p.i,
@@ -2158,7 +2169,7 @@ function validateScan(text, {
     carrera: u.carrera || '',
     carnet: u.carnet || '',
     semestre: u.semestre || '',
-    fuente: pad ? 'padron' : 'registro'
+    fuente: pad ? 'padron' : local ? 'registro' : 'qr-piloto'
   };
   const dup = st.boardings.find(b => b.resultado === 'ok' && b.cedula === info.cedula && b.unidad === unit.id && b.tripId === trip.id);
   if (dup) return record({
@@ -2219,7 +2230,8 @@ function currentPassenger(st, view) {
   const roles = view === 'estudiante' ? ['estudiante'] : STAFF_PASS_ROLES;
   const user = st.users.find(u => u.id === st.me[view] && !u.inactivo && roles.includes(u.rol));
   if (!user) return null;
-  if (st.padron.length && !padronFind(st, user.cedula)?.activo) return null;
+  const padMatch = st.padron.length ? padronFind(st, user.cedula) : null;
+  if (padMatch && !padMatch.activo) return null;
   return user;
 }
 // Credencial independiente del pase QR y del PIN del conductor.

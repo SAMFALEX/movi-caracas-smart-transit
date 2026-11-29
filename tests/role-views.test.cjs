@@ -77,7 +77,10 @@ test('un registro de personal obtiene su QR sin adquirir permisos de operaciÃ³
 test('un padrÃ³n cargado revoca una sesiÃ³n inactiva', () => {
   const { run, contains } = pilot();
   run(`setState(s => ({
-    ...s, padron: [{cedula: "28456123", activo: false}],
+    ...s, padron: [
+      {cedula: "28456123", activo: false},
+      {cedula: s.users.find(u => u.id === "ej4")?.cedula || "11223344", activo: false}
+    ],
     me: {estudiante: "ej1", admin: "ej4"}
   }))`);
   assert(contains(run('StudentApp()'), 'LoginByEmail'));
