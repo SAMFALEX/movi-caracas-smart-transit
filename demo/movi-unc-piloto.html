@@ -1123,7 +1123,8 @@ body{background:linear-gradient(180deg,#FBF7F2 0,#F6EFE7 460px) no-repeat,#F6EFE
 .user-loc-dot{width:11px;height:11px;border-radius:999px;background:var(--unc-blue,#004AAD);border:2.5px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 @keyframes userPulse{0%{box-shadow:0 0 0 0 rgba(0,74,173,.42)}70%{box-shadow:0 0 0 12px rgba(0,74,173,0)}100%{box-shadow:0 0 0 0 rgba(0,74,173,0)}}
 
-.route-result-panel{background:var(--surface,#FFFDFA);border:1.5px solid var(--unc-blue-soft,#E6EFFC);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 20px rgba(0,74,173,.07)}
+.route-result-panel{background:var(--surface,#FFFDFA);border:1.5px solid var(--unc-blue-soft,#E6EFFC);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 20px rgba(0,74,173,.07);max-width:100%;min-width:0;overflow:hidden}
+.route-result-panel .chip,.route-result-panel .unc-badge{max-width:100%;white-space:normal;word-break:break-word;line-height:1.25}
 .route-result-panel.is-empty{border-color:#F5D0C5;background:#FFF9F8}
 .unc-badge{display:inline-flex;align-items:center;gap:5px;background:var(--unc-blue,#004AAD);color:#FFFFFF;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
 .route-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
