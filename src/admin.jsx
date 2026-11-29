@@ -56,7 +56,7 @@ function InternalAdminAccess({driverId, unitId, onClose}) {
 function AdminPanel({unitId}) {
   const [view, setView] = useState('operacion');
   const tabs = [['operacion','Operación'], ['conductores','Conductores'], ['usuarios','Usuarios'],
-    ['bd','Base de datos UNC'], ['camara','Calibración']];
+    ['bd','Base de datos UNC']];
   return <div className="col">
     <nav className="tabs admin-tabs" aria-label="Administración interna">
       {tabs.map(([id,label]) => <button key={id} type="button" className="tab" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
@@ -64,10 +64,7 @@ function AdminPanel({unitId}) {
     {(view === 'operacion' || view === 'conductores') && <AdminOperations view={view} />}
     {view === 'usuarios' && <AdminUsers />}
     {view === 'bd' && <AdminDB />}
-    {view === 'camara' && (IS_APP ? <button type="button" className="btn" disabled={!window.MoviCamera}
-      onClick={() => openNativeCamera(unitId, false)}>Calibrar cámara de {unitId}</button> :
-      <CabinCamera unitId={unitId} canCalibrate />)}
-  </div>;
+    </div>;
 }
 function AdminDB() {
   const padron = useStore(s => s.padron);

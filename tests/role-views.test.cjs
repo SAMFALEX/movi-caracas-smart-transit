@@ -1,4 +1,4 @@
-const test = require('node:test');
+﻿const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
@@ -36,7 +36,7 @@ function pilot(native = false) {
   return { run, contains, messages };
 }
 
-test('las vistas públicas y de conductor quedan separadas del acceso interno', async () => {
+test('las vistas pÃºblicas y de conductor quedan separadas del acceso interno', async () => {
   const { run, contains } = pilot();
   const student = await run('loginEmail("andrea@demo.unc","MoviUNC2026!",["estudiante"])');
   assert.equal(student.ok, true);
@@ -60,7 +60,7 @@ test('las vistas públicas y de conductor quedan separadas del acceso interno', 
   assert(contains(run('UnitApp()'), 'DriverLogin'));
 });
 
-test('un registro de personal obtiene su QR sin adquirir permisos de operación', async () => {
+test('un registro de personal obtiene su QR sin adquirir permisos de operaciÃ³n', async () => {
   const { run, contains } = pilot();
   const result = await run(`registerEmailAccount({
     cedula: "41777111", nombres: "Personal", apellidos: "Prueba", rol: "administrativo",
@@ -74,7 +74,7 @@ test('un registro de personal obtiene su QR sin adquirir permisos de operación'
 });
 
 
-test('un padrón cargado revoca una sesión inactiva', () => {
+test('un padrÃ³n cargado revoca una sesiÃ³n inactiva', () => {
   const { run, contains } = pilot();
   run(`setState(s => ({
     ...s, padron: [{cedula: "28456123", activo: false}],
@@ -99,29 +99,47 @@ test('ADMIN requiere conductor activo y credencial independiente; la URL anterio
   // Instala una credencial de prueba en la VM sin exponer la de la demo.
   await run('passwordAuth("4571:Credencial de prueba").then(auth => Object.assign(DEMO_INTERNAL_ACCESS,auth))');
   assert.equal(await run('verifyInternalAccess("driver-demo","2468","Credencial de prueba")'), false);
-  assert.equal(await run('verifyInternalAccess("driver-demo","4571","contraseña incorrecta")'), false);
+  assert.equal(await run('verifyInternalAccess("driver-demo","4571","contraseÃ±a incorrecta")'), false);
   assert.equal(await run('verifyInternalAccess("driver-demo","4571","Credencial de prueba")'), true);
   run('logoutDriver()');
   assert.equal(await run('verifyInternalAccess("driver-demo","4571","Credencial de prueba")'), false);
 });
 
-test('la cámara nativa aparece al entrar como conductor y recibe su unidad asignada', () => {
-  const { run, contains, messages } = pilot(true);
-  assert(!contains(run('UnitApp()'), 'NativeCameraPanel'));
-  assert.deepEqual(messages, []);
+test('el panel de aforo transaccional aparece al entrar como conductor (sin cámaras 3D)', () => {
+  const { run, contains } = pilot(true);
+  assert(!contains(run('UnitApp()'), 'CabinOccupancy'));
   run('loginDriver("driver-demo","2468")');
-  assert(contains(run('UnitApp()'), 'NativeCameraPanel'));
-  assert.deepEqual(messages.at(-1), {action:'cabin',unit:'UNC-01',active:false,preview:true});
-  run('openNativeCamera(currentDriver().unidad,true)');
-  assert.deepEqual(messages.at(-1), {action:'camera',unit:'UNC-01',link:true});
+  const tree = run('UnitApp()');
+  assert(contains(tree, 'CabinOccupancy'));
+  assert(contains(tree, 'StopRequestsQueue'));
+  assert.equal(run('typeof NativeCameraPanel'), 'undefined');
 });
 
-test('la cámara web clasifica cruces, ignora rebotes y respeta la inversión de la línea', () => {
+test('máquina de estados transaccional: abordaje (+1), solicitud de parada, detención GPS (-1), fallback manual (-N) y reinicio en terminal', () => {
   const { run } = pilot();
-  assert.equal(run('webCameraCrossing(DEFAULT_COUNT_LINE,[.5,.22],[.5,.88])'), 'IN');
-  assert.equal(run('webCameraCrossing(DEFAULT_COUNT_LINE,[.5,.88],[.5,.22])'), 'OUT');
-  assert.equal(run('webCameraCrossing({...DEFAULT_COUNT_LINE,inverted:true},[.5,.22],[.5,.88])'), 'OUT');
-  assert.equal(run('webCameraCrossing(DEFAULT_COUNT_LINE,[.5,.42],[.5,.53])'), null);
-  assert.equal(run('webCameraCrossing(DEFAULT_COUNT_LINE,[.9,.22],[.9,.88])'), null);
-  assert.equal(run('webCameraAddress("192.168.43.27") && !webCameraAddress("8.8.8.8")'), true);
+  run('loginDriver("driver-demo","2468"); startTrip(getState().routes.find(r=>r.unidad==="UNC-01")?.id || null);');
+  const stu = run('getState().users.filter(u=>u.rol==="estudiante")');
+  assert(stu.length >= 2);
+  run('validateScan(makeToken(getState().users.filter(u=>u.rol==="estudiante")[0]))');
+  run('validateScan(makeToken(getState().users.filter(u=>u.rol==="estudiante")[1]))');
+  assert.equal(run('onBoardCount(getState())'), 2);
+  const trips = run('activePassengerTripsForUnit(getState(), "UNC-01")');
+  assert.equal(trips.length, 2);
+  assert.equal(trips[0].estado_viaje, 'ABORDO_SIN_DESTINO');
+
+  run('solicitarParadaViaje({viajeId: getState().activePassengerTrips[0].id, unidadId: "UNC-01", paradaDestinoId: routeStops(getState().routes.find(r=>r.unidad==="UNC-01"))[2].id, paradaNombre: "Biblioteca Marcel Roche"})');
+  assert.equal(run('getState().activePassengerTrips[0].estado_viaje'), 'PARADA_SOLICITADA');
+
+  const stopCoord = run('(() => { const p = routeStops(getState().routes.find(r=>r.unidad==="UNC-01"))[2]; return {lat: p.lat, lon: p.lng ?? p.lon}; })()');
+  run('evaluarDetencionGPS("UNC-01", ' + JSON.stringify(stopCoord) + ', 1.0, 10000)');
+  assert.equal(run('onBoardCount(getState())'), 2);
+  run('evaluarDetencionGPS("UNC-01", ' + JSON.stringify(stopCoord) + ', 0.5, 14500)');
+  assert.equal(run('onBoardCount(getState())'), 1);
+  assert.equal(run('getState().activePassengerTrips[0].estado_viaje'), 'DESCENSO_CONFIRMADO');
+
+  run('confirmarDescensoPorParada("UNC-01", null, 1)');
+  assert.equal(run('onBoardCount(getState())'), 0);
+
+  run('endTrip()');
+  assert.equal(run('onBoardCount(getState())'), 0);
 });

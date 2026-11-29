@@ -30,10 +30,10 @@ function Scenery(){const id='sc'+React.useId().replace(/[^a-zA-Z0-9]/g,'');retur
       <path fill="#6F8D5E" d="M0 118C70 104 140 100 210 104C280 108 350 96 420 100V124H0Z"/>
     </g></g>
   </svg>);}
-function Seats({onb,cap}){const free=Math.max(0,cap-onb);const pct=cap?onb/cap*100:0;const lvl=pct<60?0:pct<88?1:2;
-  return(<div className="seats"><span className="lights" aria-hidden="true"><i className={'g'+(lvl===0?' on':'')}/><i className={'y'+(lvl===1?' on':'')}/><i className={'r'+(lvl===2?' on':'')}/></span>
-    <div className="grow"><b className="small">Asientos disponibles</b><div className="xs muted">{['Aforo bajo, viaje cómodo','Aforo medio','Aforo alto, unidad casi llena'][lvl]}</div></div>
-    <b className="mono">{free}/{cap} pax</b></div>);}
+function Seats({onb,cap}){const info=publicOccupancyInfo(onb,cap);
+  return(<div className="seats"><span className="lights" aria-hidden="true"><i className={'g'+(info.lvl===0?' on':'')}/><i className={'y'+(info.lvl===1?' on':'')}/><i className={'r'+(info.lvl===2?' on':'')}/></span>
+    <div className="grow"><b className="small">Aforo en vivo (QR/NFC)</b><div className="xs muted">{info.label} · {info.onb}/{info.cap} puestos ocupados — {info.free} disponibles</div></div>
+    <b className="mono">{info.free}/{info.cap}</b></div>);}
 function Avatar({u,foto,size}){const cls=u&&u.rol?ROLES[u.rol]&&ROLES[u.rol].cls:'x';return <div className={'avatar '+(cls||'')} style={size?{width:size,height:size}:null}>{foto?<img src={foto} alt=""/>:initials(u&&(u.nombre||fullName(u)))}</div>;}
 function RoleChip({rol}){const r=ROLES[rol];if(!r)return <span className="chip mute">Sin rol</span>;return <span className={'chip '+(rol==='estudiante'?'brand':rol==='administrativo'?'info':'warn')}>{r.label}</span>;}
 function ResultChip({r}){const i=RESULT_INFO[r]||{k:'mute',t:r};return <span className={'chip '+i.k}>{i.t}</span>;}

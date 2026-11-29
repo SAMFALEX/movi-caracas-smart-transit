@@ -253,6 +253,72 @@ function PassCard({
   return <div className="col personal-pass"><div className="idcard"><Ridge /><div className="row wrap"><span className="id-eyebrow">Mi credencial de transporte UNC</span><RoleChip rol={user.rol} /></div><b className="id-name">{fullName(user)}</b><div className="id-meta mono">V-{user.cedula}{user.carnet ? ' · ' + user.carnet : ''}</div><div className="id-foot">{user.carrera || rol}</div></div>
  <div className="sheet"><div className="sheet-h"><h2>Mi QR personal</h2>{onLogout && <button className="btn sm" onClick={onLogout}>Cambiar de cuenta</button>}</div><QRSvg text={token} label={'Pase QR de ' + fullName(user)} /><p className="pass-instruction">Acerca este código al lector FRM-9300D al subir al transporte.</p><span className="chip brand">Pase individual · Reutilizable</span><div className="token mono"><span>ID DE CREDENCIAL</span>{credentialId(user)}</div><p className="xs muted">Este pase te identifica en cada recorrido. El registro de ingresos queda en la interfaz del conductor.</p><button className="btn primary" onClick={print}><Ic n="Download" s={18} />Descargar mi QR</button>{user.verificado && <span className="chip ok">Verificado en la base UNC</span>}</div></div>;
 }
+
+function ActivePassengerTripCard({ user }) {
+  const st = useStore(s => s);
+  const cred = credentialId(user);
+  const trips = (st.activePassengerTrips || []).filter(
+    v => v.pasajero_id === user.id || (cred && v.credencial === cred)
+  );
+  const trip = trips[trips.length - 1] || null;
+  const route = trip && st.routes.find(r => r.id === trip.ruta_id);
+  const stops = route ? routeStops(route) : [];
+  const [selectedStop, setSelectedStop] = useState("");
+  useEffect(() => {
+    if (trip?.parada_destino_id) setSelectedStop(trip.parada_destino_id);
+    else if (stops.length && !selectedStop) setSelectedStop(stops[stops.length - 1].id);
+  }, [trip?.id, trip?.parada_destino_id, stops.length]);
+
+  if (!trip) return null;
+  if (trip.estado_viaje === ESTADOS_VIAJE.DESCENSO_CONFIRMADO) {
+    return (
+      <section className="card" role="status" aria-live="polite">
+        <div className="card-h"><h2>Modo Viaje Activo</h2><span className="chip ok">Descenso confirmado</span></div>
+        <p><strong>Descenso confirmado — Gracias por viajar con Movi Caracas</strong></p>
+      </section>
+    );
+  }
+  const destId = selectedStop || (stops[stops.length - 1]?.id || "parada-proxima");
+  const destStop = stops.find(p => p.id === destId);
+  const destName = destStop?.nombre || trip.parada_destino_nombre || "Próxima parada";
+  return (
+    <section className="card" aria-label="Modo Viaje Activo">
+      <div className="card-h">
+        <h2>Modo Viaje Activo · {trip.unidad_id}</h2>
+        <span className={"chip " + (trip.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA ? "warn" : "brand")}>
+          {trip.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA ? "Parada solicitada" : "A bordo"}
+        </span>
+      </div>
+      <p className="small muted">{route ? route.nombre : "Recorrido activo"} · Validación: {trip.metodo_validacion}</p>
+      {stops.length > 0 && (
+        <label className="field">
+          Parada de descenso
+          <select value={destId} onChange={e => setSelectedStop(e.target.value)}>
+            {stops.map(p => <option key={p.id} value={p.id}>{p.orden}. {p.nombre}</option>)}
+          </select>
+        </label>
+      )}
+      {trip.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA ? (
+        <p className="ok" role="status"><strong>Parada solicitada al conductor</strong> ({trip.parada_destino_nombre || destName})</p>
+      ) : (
+        <button
+          type="button"
+          className="btn primary"
+          style={{ width: "100%", padding: "14px 16px", fontWeight: 700 }}
+          onClick={() => solicitarParadaViaje({
+            viajeId: trip.id,
+            unidadId: trip.unidad_id,
+            paradaDestinoId: destId,
+            paradaNombre: destName
+          })}
+        >
+          SOLICITAR PARADA
+        </button>
+      )}
+    </section>
+  );
+}
+
 function StudentApp() {
   const me = useStore(s => currentPassenger(s, 'estudiante')),
     [tab, setTab] = useState('login'),
@@ -271,6 +337,7 @@ function StudentApp() {
         <button type="button" className="tab" aria-selected={panel === 'mapa'} onClick={() => setPanel('mapa')}>Mapa</button>
         <button type="button" className="tab" aria-selected={panel === 'pase'} onClick={() => setPanel('pase')}>Mi pase QR</button>
       </nav>
+      <ActivePassengerTripCard user={me} />
       {panel === 'mapa' ? <PublicFleet user={me} /> : <PassCard simple user={me} onLogout={() => {
         setPanel('mapa');
         setMe(null);

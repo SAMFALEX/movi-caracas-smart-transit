@@ -1,10 +1,10 @@
-const fs=require('fs'),path=require('path'),Babel=require('@babel/standalone');
+﻿const fs=require('fs'),path=require('path'),Babel=require('@babel/standalone');
 const root=path.resolve(__dirname,'..');
 const rd=p=>fs.readFileSync(path.join(root,p),'utf8');
-const files=['routes','core','ui','student','usb-capture','usb-panel','unit','admin','app'];
+const files=['routes','core','ui','student','unit','admin','app'];
 const code=files.map(n=>rd('src/'+n+'.jsx')).join('\n');
 const app=Babel.transform(code,{presets:['react'],sourceType:'script',comments:true}).code;
-const out=path.resolve(root,'dist');if(path.dirname(out)!==root||path.basename(out)!=='dist')throw Error('Destino inválido');fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
+const out=path.resolve(root,'dist');if(path.dirname(out)!==root||path.basename(out)!=='dist')throw Error('Destino invÃ¡lido');fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 fs.cpSync(path.join(root,'public'),path.join(root,'dist'),{recursive:true,filter:p=>!p.endsWith('jsQR.js')});
 fs.writeFileSync(path.join(root,'dist/app.js'),app);
 fs.writeFileSync(path.join(root,'dist/styles.css'),rd('src/styles.css'));

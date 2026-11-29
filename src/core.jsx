@@ -766,11 +766,32 @@ function validateScan(text, {
     metodo
   };
   const record = b => {
-    setState(s => ({
-      ...s,
-      boardings: [...s.boardings, b],
-      outbox: s.outbox + 1
-    }));
+    setState(s => {
+      const nextTrips = b.resultado === "ok" ? [...(s.activePassengerTrips || []), {
+        id: uid(),
+        unidad_id: unit.id,
+        tripId: trip.id,
+        ruta_id: trip.routeId || null,
+        pasajero_id: b.userId || b.credencial || b.cedula,
+        credencial: b.credencial || "",
+        nombre: b.nombre || "Pasajero",
+        perfil_tarifario: b.rol || "general",
+        metodo_validacion: b.metodo === "nfc" ? "NFC" : "QR_DINAMICO",
+        parada_abordaje_id: null,
+        parada_destino_id: null,
+        parada_destino_nombre: null,
+        estado_viaje: ESTADOS_VIAJE.ABORDO_SIN_DESTINO,
+        timestamp_abordaje: b.ts,
+        timestamp_solicitud_parada: null,
+        timestamp_descenso: null
+      }] : (s.activePassengerTrips || []);
+      return {
+        ...s,
+        boardings: [...s.boardings, b],
+        activePassengerTrips: nextTrips,
+        outbox: s.outbox + 1
+      };
+    });
     return b;
   };
   const r = readToken(text, ts);
@@ -1019,13 +1040,19 @@ function endTrip() {
       ...s.tripsByUnit
     };
     delete map[d.unidad];
+    const now = Date.now();
     return {
       ...s,
       trip: null,
       tripsByUnit: map,
+      activePassengerTrips: (s.activePassengerTrips || []).map(v =>
+        v.unidad_id === d.unidad && v.estado_viaje !== ESTADOS_VIAJE.DESCENSO_CONFIRMADO
+          ? { ...v, estado_viaje: ESTADOS_VIAJE.DESCENSO_CONFIRMADO, timestamp_descenso: now }
+          : v
+      ),
       trips: s.trips.map(x => x.id === t.id ? {
         ...t,
-        end: Date.now()
+        end: now
       } : x)
     };
   });
@@ -1316,4 +1343,140 @@ function importTabletSetup(data) {
     ok: true,
     msg: 'Tablet configurada: ' + id
   };
+}
+
+
+const ESTADOS_VIAJE = {
+  ABORDO_SIN_DESTINO: "ABORDO_SIN_DESTINO",
+  PARADA_SOLICITADA: "PARADA_SOLICITADA",
+  DESCENSO_CONFIRMADO: "DESCENSO_CONFIRMADO"
+};
+const PRIORITY_PROFILES = new Set(["estudiante", "adulto_mayor", "discapacidad"]);
+const GEOFENCE_DESCENSO_M = 35;
+const VELOCIDAD_DETENCION_KMH = 3;
+const TIEMPO_DETENCION_MS = 4000;
+const _dwellByUnit = {};
+
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000, rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function publicOccupancyInfo(onb, cap) {
+  const c = Math.max(0, Number(cap) || 0);
+  const o = Math.min(c, Math.max(0, Number(onb) || 0));
+  const free = Math.max(0, c - o);
+  const pct = c ? (o / c) * 100 : 0;
+  const lvl = (c > 0 && o >= c) || pct >= 88 ? 2 : pct >= 60 ? 1 : 0;
+  const label = lvl === 2 ? "Unidad Llena" : lvl === 1 ? "Aforo Medio" : "Aforo Bajo (Asientos libres)";
+  return { onb: o, cap: c, free, pct, lvl, label };
+}
+
+function activePassengerTripsForUnit(st, unitId) {
+  return (st.activePassengerTrips || []).filter(
+    v => v.unidad_id === unitId && v.estado_viaje !== ESTADOS_VIAJE.DESCENSO_CONFIRMADO
+  );
+}
+
+function priorityOccupiedCount(st, unitId) {
+  return activePassengerTripsForUnit(st, unitId).filter(v => PRIORITY_PROFILES.has(v.perfil_tarifario)).length;
+}
+
+function solicitarParadaViaje({ viajeId, unidadId, paradaDestinoId, paradaNombre }) {
+  const now = Date.now();
+  let updated = null;
+  setState(s => ({
+    ...s,
+    activePassengerTrips: (s.activePassengerTrips || []).map(v => {
+      if (v.id !== viajeId || (unidadId && v.unidad_id !== unidadId)) return v;
+      if (v.estado_viaje === ESTADOS_VIAJE.DESCENSO_CONFIRMADO) return v;
+      updated = {
+        ...v,
+        parada_destino_id: paradaDestinoId,
+        parada_destino_nombre: paradaNombre || paradaDestinoId,
+        estado_viaje: ESTADOS_VIAJE.PARADA_SOLICITADA,
+        timestamp_solicitud_parada: now
+      };
+      return updated;
+    }),
+    outbox: s.outbox + 1
+  }));
+  return updated;
+}
+
+function confirmarDescensoPorParada(unidadId, paradaDestinoId = null, cantidad = null) {
+  const st = getState();
+  const active = activePassengerTripsForUnit(st, unidadId);
+  let targets = paradaDestinoId
+    ? active.filter(v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA && v.parada_destino_id === paradaDestinoId)
+    : active.filter(v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA);
+  if (!targets.length && !paradaDestinoId) targets = active;
+  if (cantidad != null) targets = targets.slice(0, Math.max(0, cantidad));
+  const ids = new Set(targets.map(t => t.id));
+  const now = Date.now();
+  if (ids.size) {
+    setState(s => ({
+      ...s,
+      activePassengerTrips: (s.activePassengerTrips || []).map(v =>
+        ids.has(v.id) ? { ...v, estado_viaje: ESTADOS_VIAJE.DESCENSO_CONFIRMADO, timestamp_descenso: now } : v
+      )
+    }));
+    addBajada(ids.size);
+  } else if (!paradaDestinoId && onBoardCount(st) > 0) {
+    addBajada(cantidad || 1);
+    return cantidad || 1;
+  }
+  return ids.size;
+}
+
+function evaluarDetencionGPS(unidadId, pos, speedKmh = 0, nowMs = Date.now()) {
+  if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lon)) return 0;
+  const st = getState();
+  const trip = st.tripsByUnit[unidadId];
+  if (!trip || !trip.routeId) return 0;
+  const route = st.routes.find(r => r.id === trip.routeId);
+  if (!route) return 0;
+  const stops = routeStops(route);
+  const active = activePassengerTripsForUnit(st, unidadId).filter(v => v.estado_viaje === ESTADOS_VIAJE.PARADA_SOLICITADA);
+  if (!active.length) {
+    delete _dwellByUnit[unidadId];
+    return 0;
+  }
+  let nearStop = null, minD = Infinity;
+  for (const p of stops) {
+    const pLng = p.lng ?? p.lon;
+    if (!Number.isFinite(p.lat) || !Number.isFinite(pLng)) continue;
+    const d = haversineMeters(pos.lat, pos.lon, p.lat, pLng);
+    if (d <= GEOFENCE_DESCENSO_M && d < minD) {
+      minD = d;
+      nearStop = p;
+    }
+  }
+  if (nearStop && speedKmh <= VELOCIDAD_DETENCION_KMH) {
+    const cur = _dwellByUnit[unidadId];
+    if (!cur || cur.stopId !== nearStop.id) {
+      _dwellByUnit[unidadId] = { stopId: nearStop.id, since: nowMs };
+      return 0;
+    }
+    if (nowMs - cur.since >= TIEMPO_DETENCION_MS) {
+      const confirmed = confirmarDescensoPorParada(unidadId, nearStop.id);
+      if (confirmed > 0) _dwellByUnit[unidadId] = { stopId: nearStop.id, since: nowMs };
+      return confirmed;
+    }
+    return 0;
+  }
+  delete _dwellByUnit[unidadId];
+  return 0;
+}
+
+function setUnitSeats(unitId, seats) {
+  const n = Math.min(40, Math.max(16, Math.round(Number(seats) || 32)));
+  setState(s => ({
+    ...s,
+    unit: s.unit.id === unitId ? { ...s.unit, capacidad: n } : s.unit,
+    fleet: s.fleet.map(u => u.id === unitId ? { ...u, capacidad: n } : u)
+  }));
+  return n;
 }
