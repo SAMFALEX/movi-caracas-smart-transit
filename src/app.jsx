@@ -34,6 +34,7 @@ function App() {
     history.replaceState(null, '', v ? '#' + v : location.pathname);
   };
   const online = useOnline();
+  useEffect(() => { fetchServerSession(); }, []);
   const routes = useStore(s => s.routes);
   return <><header className="top"><div className="top-in"><button className="brand" onClick={() => go(null)} style={{
           border: 0,

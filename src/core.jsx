@@ -255,6 +255,39 @@ function migrateEmailUsers(users) {
     }
   } : u);
 }
+
+let _serverUser = null;
+let _serverSessionChecked = false;
+const _isBrowserRuntime = () => typeof window !== 'undefined' && typeof fetch === 'function' && !/^about:/.test(location.href) && location.origin !== 'http://localhost';
+
+function setServerUser(u) {
+  _serverUser = u ? { ...u, auth: true } : null;
+  _serverSessionChecked = true;
+  setState(s => ({ ...s, serverSessionTs: Date.now() }));
+}
+
+async function fetchServerSession() {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    setServerUser(data?.authenticated ? data.user : null);
+    return data?.user || null;
+  } catch {
+    return null;
+  }
+}
+
+async function logoutServerSession() {
+  _serverUser = null;
+  setState(s => ({ ...s, me: { estudiante: null, admin: null }, serverSessionTs: Date.now() }));
+  if (typeof fetch !== 'function') return;
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  } catch {}
+}
+
 const normalizeEmail = v => String(v || '').trim().toLowerCase();
 async function passwordAuth(password, salt) {
   if (!globalThis.crypto?.subtle) throw Error('Abre la app mediante HTTPS o localhost para usar el acceso con contraseña.');
@@ -282,6 +315,32 @@ async function registerEmailAccount(data) {
     ok: false,
     msg: 'La contraseña debe tener al menos 8 caracteres.'
   };
+  if (typeof fetch === 'function' && typeof document !== 'undefined' && typeof document.getElementById === 'function' && !globalThis.__MOVI_TEST__) {
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          cedula: normCed(data.cedula),
+          nombres: String(data.nombres || '').trim(),
+          apellidos: String(data.apellidos || '').trim(),
+          correo,
+          password: data.password,
+          rol: data.rol || 'estudiante',
+          carrera: String(data.carrera || '').trim(),
+          semestre: String(data.semestre || '').trim(),
+          telefono: String(data.telefono || '').trim()
+        })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status !== 404 && res.status !== 503) {
+        if (!res.ok) return { ok: false, msg: json.error || 'No se pudo completar el registro.' };
+        setServerUser(json.user);
+        return { ok: true, user: { ...json.user, auth: true } };
+      }
+    } catch {}
+  }
   const auth = await passwordAuth(data.password);
   return registerUser({
     ...data,
@@ -290,6 +349,26 @@ async function registerEmailAccount(data) {
   });
 }
 async function loginEmail(correo, password, roles) {
+  if (typeof fetch === 'function' && typeof document !== 'undefined' && typeof document.getElementById === 'function' && !globalThis.__MOVI_TEST__) {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ correo: normalizeEmail(correo), password: String(password || '') })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status !== 404 && res.status !== 503) {
+        if (!res.ok) return { ok: false, msg: json.error || 'Correo o contraseña incorrectos.' };
+        if (roles && !roles.includes(json.user?.rol)) {
+          return { ok: false, msg: 'Tu rol (' + (json.user?.rol || 'sin rol') + ') no corresponde a esta pestaña.' };
+        }
+        setServerUser(json.user);
+        return { ok: true, user: { ...json.user, auth: true } };
+      }
+    } catch {}
+  }
+
   const st = getState(),
     email = normalizeEmail(correo),
     u = st.users.find(u => normalizeEmail(u.correo) === email && roles.includes(u.rol));
@@ -892,6 +971,7 @@ const RESULT_INFO = {
 const STAFF_PASS_ROLES = ['administrativo', 'docente'];
 function currentPassenger(st, view) {
   const roles = view === 'estudiante' ? ['estudiante'] : STAFF_PASS_ROLES;
+  if (_serverUser && roles.includes(_serverUser.rol)) return _serverUser;
   const user = st.users.find(u => u.id === st.me[view] && !u.inactivo && roles.includes(u.rol));
   if (!user) return null;
   const padMatch = st.padron.length ? padronFind(st, user.cedula) : null;

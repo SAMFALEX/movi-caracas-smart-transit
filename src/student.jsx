@@ -373,7 +373,7 @@ function StudentApp() {
       estudiante: u?.id || null
     }
   }));
-  if (me && !me.auth) return <AccountUpgrade user={me} onDone={setMe} onLogout={() => setMe(null)} />;
+  if (me && !me.auth) return <AccountUpgrade user={me} onDone={setMe} onLogout={() => { logoutServerSession(); setMe(null); }} />;
   if (me) return (
     <div className="student-view col">
       <nav className="tabs" aria-label="Estudiante">
@@ -383,7 +383,7 @@ function StudentApp() {
       <ActivePassengerTripCard user={me} />
       {panel === 'mapa' ? <PublicFleet user={me} /> : <PassCard simple user={me} onLogout={() => {
         setPanel('mapa');
-        setMe(null);
+        logoutServerSession(); setMe(null);
       }} />}
     </div>
   );
