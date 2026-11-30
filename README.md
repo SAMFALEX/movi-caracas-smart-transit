@@ -1,29 +1,31 @@
-# Movi UNC Piloto
+# Movi-Caracas Smart Transit (Piloto UNC / IVIC)
 
-Demo de transporte UNC / IVIC con ADMIN de unidades y conductores, pases QR personales, lectura USB HID FRM-9300D y GPS de la tablet.
+Aplicación web progresiva (PWA) y kit a bordo para transporte inteligente en **Caracas / Altos de Pipe (UNC · IVIC)**:
 
-## Ejecutar
+- **Despliegue en vivo (Cloudflare Pages)**: https://movi-caracas-smart-transit-dav.pages.dev/
+- **Autenticación en servidor (Supabase PostgreSQL)**: registro, inicio de sesión, hashes `PBKDF2-SHA256` y sesiones `HttpOnly` en `functions/api/auth/*` (`movi_users`, `movi_sessions`).
+- **Aforo transaccional determinístico (sin cámaras 3D)**: suma `+1` al validar QR/NFC, simulación gráfica de asientos + usuarios parados (`P > C`), teclado de bajada rápida `1–9` con **Deshacer (5 s)** y bajada acumulativa por parada.
+- **Mapa Azul UNC (`#004AAD`) y línea de tiempo sincronizada**: Leaflet optimizado (`React.memo`), GPS del usuario (`watchPosition`), GPS de la unidad condicionado a la tablet del conductor, ETA en tiempo real y validación sin rutas.
+- **Dictado por voz inteligente (`es-VE`)**: búsqueda de destinos por voz en el panel superior (Web Speech API + respaldo Cloudflare Whisper `/api/transcribe`).
+
+## Ejecutar localmente
 
 Requiere Node 18 o superior.
 
 ```sh
 npm ci
 npm run build
-npm test
 npm run check
+npm test
 npm start
 ```
 
-Abrir http://localhost:4173. Conductor demo: PIN **2468**. ADMIN: **admin@demo.unc** / **MoviUNC2026!**. Registro y acceso por correo sin verificación para estudiantes y administrativos.
+Abrir `http://localhost:4173`. Conductor demo: PIN **`2468`**.
 
-[Guía del lector, GPS y límites del piloto](docs/LECTOR_Y_GPS_PILOTO.md).
+## Despliegue en Cloudflare Pages
 
-[Ruta interna IVIC y solicitudes de paradas](docs/RUTA_INTERNA_IVIC.md).
+- **Build command**: `npm run build`
+- **Build output directory**: `dist`
+- **Secretos requeridos**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 
-Los datos personales/ingresos se guardan localmente en la tablet. El servidor incluido comparte solamente posición y recorrido, con token de envío por unidad. Para ubicación entre teléfonos se debe desplegar mediante HTTPS. No hay despliegue público. APK Android 0.8 disponible con estos cambios; consulta android/README.md. Se incluye la Ruta interna IVIC proporcionada por el usuario, con paradas opcionales por solicitud y trazado orientativo pendiente de validar en campo.
-
-La cámara se retiró temporalmente del runtime; los antiguos modelos se conservan como fuente histórica pero no se distribuyen en dist. No subir datos reales, claves ni firmas al repositorio. Los accesos locales son de demostración y requieren autenticación institucional antes de producción.
-
-[Acceso por correo y QR personal](docs/LOGIN_CORREO.md).
-
-[Avisos de un segundo para el conductor](docs/AVISO_ABORDAJE.md).
+[Guía del lector, GPS y límites del piloto](docs/LECTOR_Y_GPS_PILOTO.md) · [Ruta interna IVIC y solicitudes de paradas](docs/RUTA_INTERNA_IVIC.md) · [Acceso por correo y QR personal](docs/LOGIN_CORREO.md)
